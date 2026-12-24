@@ -89,6 +89,7 @@
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
   background: radial-gradient(circle, #fff4beaf, #ffc17c5e 10%, #ffaf5b20 28%, transparent 65%);
+  z-index: 4;
   opacity: var(--sun-glow, 0);
   pointer-events: none;
   mix-blend-mode: screen;
@@ -510,6 +511,11 @@
   position: absolute; inset: 0; z-index: 3; opacity: var(--seq, 0);
   background: linear-gradient(90deg, #061016d0, #06101690 28%, #0610161c 48%, transparent 58%),
               linear-gradient(0deg, #061016b0, transparent 22%);
+}
+/* 6→7번: 해(--sun-x, --sun-y)에서부터 3D 장면이 퍼져 나온다 */
+.eco-rising .eco-seq {
+  -webkit-mask-image: radial-gradient(circle at var(--sun-x, 50%) var(--sun-y, 50%), #000 calc(var(--rise, 0px) * .3), transparent var(--rise, 0px));
+  mask-image: radial-gradient(circle at var(--sun-x, 50%) var(--sun-y, 50%), #000 calc(var(--rise, 0px) * .3), transparent var(--rise, 0px));
 }
 .eco-limit { --image-focus: 36% 50%; }
 .eco-solar { --image-focus: 68% 45%; }

@@ -7,17 +7,18 @@
   const smooth = (value) => value * value * (3 - 2 * value);
   const mix = (start, end, weight) => start + (end - start) * weight;
   const ramp = (value, start, end) => clamp((value - start) / (end - start), 0, 1);
+  // hold: 타이틀이 모두 나타난 뒤 화면이 멈춰 있는 스크롤 길이(화면 높이의 배수)
   const shots = [
-    { enter: 0,     settle: 0,     rest: 0,     hold: .16, from: [1.65, 75, 62], to: [1.02, 61, 47] },
-    { enter: 0.081, settle: 0.151, rest: 0.157, hold: .17, from: [1.30, 61, 48], to: [1.05, 72, 55] },
-    { enter: 0.190, settle: 0.248, rest: 0.256, hold: .20, from: [1.08, 40, 50], to: [1.02, 42, 50] },
-    { enter: 0.29, settle: 0.359, rest: 0.362, hold: .16, from: [1.04, 72, 55], to: [1.31, 63, 67] },
-    { enter: 0.399, settle: 0.458, rest: 0.46, hold: .16, from: [1.36, 63, 67], to: [1.06, 68, 52] },
-    { enter: 0.487, settle: 0.557, rest: 0.56, hold: .19, from: [1.03, 68, 52], to: [1.26, 68, 42] },
-    { enter: 0.576, settle: 0.642, rest: 0.649, hold: .26, from: [1.10, 87, 36], to: [1.46, 93, 39] },
-    { enter: 0.682, settle: 0.746, rest: 0.751, hold: .24, from: [1.43, 68, 38], to: [1.01, 59, 30] },
-    { enter: 0.795, settle: 0.863, rest: 0.907, hold: .28, from: [0.72, 50, 50], to: [1.11, 50, 50] },
-    { enter: 0.948, settle: 1.017, rest: 1.078, hold: .30, from: [1.10, 50, 50], to: [1.00, 50, 50] },
+    { enter: 0,     settle: 0,     rest: 0,     hold: .35, from: [1.65, 75, 62], to: [1.02, 61, 47] },
+    { enter: 0.081, settle: 0.151, rest: 0.157, hold: .60, from: [1.30, 61, 48], to: [1.05, 72, 55] },
+    { enter: 0.190, settle: 0.248, rest: 0.256, hold: .65, from: [1.08, 40, 50], to: [1.02, 42, 50] },
+    { enter: 0.29, settle: 0.359, rest: 0.362, hold: .55, from: [1.04, 72, 55], to: [1.31, 63, 67] },
+    { enter: 0.399, settle: 0.458, rest: 0.46, hold: .55, from: [1.36, 63, 67], to: [1.06, 68, 52] },
+    { enter: 0.487, settle: 0.557, rest: 0.56, hold: .60, from: [1.03, 68, 52], to: [1.26, 68, 42] },
+    { enter: 0.576, settle: 0.642, rest: 0.649, hold: .60, from: [1.10, 87, 36], to: [1.46, 93, 39] },
+    { enter: 0.682, settle: 0.746, rest: 0.751, hold: .70, from: [1.43, 68, 38], to: [1.01, 59, 30] },
+    { enter: 0.795, settle: 0.863, rest: 0.907, hold: .75, from: [0.72, 50, 50], to: [1.11, 50, 50] },
+    { enter: 0.948, settle: 1.017, rest: 1.078, hold: .65, from: [1.10, 50, 50], to: [1.00, 50, 50] },
   ];
   const storyEnd = 1.09;
   const motionDistance = 7.75;
@@ -62,12 +63,14 @@
     [0.875, .95, .50, 1.22],
     [1.09, .98, .48, 1.15],
   ];
-  const sun = { x: .926, y: .394 };
+  const sun = { x: .9285, y: .398 };
+  // 6→7번 전환: 그림의 해를 3D 해와 같은 자리로 옮긴 뒤(lock), 해에서부터 3D 장면이 퍼져 나옵니다(rise).
+  const sunrise = { lock: [.562, .604], rise: [.598, .644] };
   // Blender 연속 프레임. day: 일출 → 제품 → 화면 근접, night: 밤 근접 → 밤 전경.
   // focus 는 화면 비율이 달라 잘릴 때 고정할 위치(제품 중심)입니다.
   const sequence = {
-    pc: { path: "seq/pc/", width: 960, height: 540, day: 121, night: 31, focus: [.675, .5] },
-    mo: { path: "seq/mo/", width: 540, height: 960, day: 121, night: 31, focus: [.485, .3] },
+    pc: { path: "seq/pc/", width: 960, height: 540, day: 121, night: 31, focus: [.675, .5], sun: [.692, .433], zoom: 1.7 },
+    mo: { path: "seq/mo/", width: 540, height: 960, day: 121, night: 31, focus: [.485, .3], sun: [.731, .320], zoom: 1.9 },
   };
   // [스토리 진행률, 연속 프레임 진행률]. 제품이 안 보이는 회전 구간은 짧게 지나갑니다.
   const dayTrack = [[0.59, 0], [0.649, .02], [0.682, .10], [0.722, .36], [0.751, .5], [0.795, .54], [0.872, 1]];
@@ -170,7 +173,13 @@
       }
       return true;
     }
-    return { start, resize, draw, focus: () => set.focus[0] };
+    // 화면 안에서 3D 해가 보이는 위치(px)
+    function sunAt(width, height) {
+      const scale = Math.max(width / set.width, height / set.height);
+      const at = (size, full, axis) => (size - full * scale) * set.focus[axis] + full * scale * set.sun[axis];
+      return [at(width, set.width, 0), at(height, set.height, 1), set.zoom];
+    }
+    return { start, resize, draw, sunAt, focus: () => set.focus[0] };
   }
 
   function interpolateCamera(progress) {
@@ -219,6 +228,8 @@
     let worldFailed = false;
     const visible = new Set();
     let dragged = null;
+    let eased = null;
+    let clock = 0;
     const frames = createSequence(canvas, () => schedule());
     root.style.setProperty("--eco-top", `${offset}px`);
 
@@ -247,13 +258,20 @@
 
     function moveWorld(progress) {
       if (!geometry) return;
-      const [worldX, worldY, zoom] = interpolateCamera(progress);
+      const [worldX, worldY, cameraZoom] = interpolateCamera(progress);
       const { width, height, imageWidth, imageHeight } = geometry;
       const focus = width <= 700 ? .52 : .63;
+      const lock = smooth(ramp(progress, ...sunrise.lock));
+      const [sunX, sunY, sunZoom] = frames.sunAt(width, height);
+      // 그림 오른쪽 끝이 드러나지 않으면서 해를 맞출 수 있는 배율
+      const reach = clamp((width - sunX) / (imageWidth * (1 - sun.x)), sunZoom, 2.6);
+      const zoom = mix(cameraZoom, reach, lock);
       const scaledWidth = imageWidth * zoom;
       const scaledHeight = imageHeight * zoom;
-      const panX = clamp(width * focus - scaledWidth * worldX, width - scaledWidth, 0);
-      const panY = clamp(height * .53 - scaledHeight * worldY, height - scaledHeight, 0);
+      let panX = clamp(width * focus - scaledWidth * worldX, width - scaledWidth, 0);
+      let panY = clamp(height * .53 - scaledHeight * worldY, height - scaledHeight, 0);
+      panX = clamp(mix(panX, sunX - scaledWidth * sun.x, lock), width - scaledWidth, 0);
+      panY = clamp(mix(panY, sunY - scaledHeight * sun.y, lock), height - scaledHeight, 0);
       stage.style.setProperty("--world-x", `${panX}px`);
       stage.style.setProperty("--world-y", `${panY}px`);
       stage.style.setProperty("--world-zoom", zoom);
@@ -262,15 +280,19 @@
       stage.style.setProperty("--opening-zoom", mix(1.28, 1.02, smooth(ramp(progress, 0, .14))));
       // 문제의식 장면부터 굴착·농촌까지 풍경을 살짝 가라앉혀 분위기를 바꿉니다.
       stage.style.setProperty("--world-shade", .32 * smooth(ramp(progress, .185, .250)) * (1 - .6 * smooth(ramp(progress, .275, .355))));
-      const sunlight = smooth(ramp(progress, 0.571, 0.638)) * (1 - smooth(ramp(progress, 0.602, 0.646)));
+      const sunlight = smooth(ramp(progress, .574, .612)) * (1 - smooth(ramp(progress, .622, .648)));
       stage.style.setProperty("--sun-x", `${panX + scaledWidth * sun.x}px`);
       stage.style.setProperty("--sun-y", `${panY + scaledHeight * sun.y}px`);
       stage.style.setProperty("--sun-glow", sunlight * .9);
+      const rise = ramp(progress, ...sunrise.rise);
+      const span = Math.hypot(Math.max(sunX, width - sunX), Math.max(sunY, height - sunY));
+      stage.style.setProperty("--rise", `${span * 1.5 * rise ** 1.6}px`);
+      canvas.parentElement.classList.toggle("eco-rising", rise < 1);
       moveSequence(progress);
     }
 
     function moveSequence(progress) {
-      if (progress > .39) frames.start();
+      if (progress > .30) frames.start();
       const line = frames.focus();
       const wipe = track(splitTrack, progress);
       // 1 = 모두 낮, 0 = 제품 중심에서 반반, -1 = 모두 밤
@@ -279,7 +301,7 @@
       if (!comparing) dragged = null;
       const split = dragged ?? automatic;
       const shown = progress > .585 && frames.draw(track(dayTrack, progress), track(nightTrack, progress), split);
-      stage.style.setProperty("--seq", shown ? smooth(ramp(progress, 0.59, 0.636)) : 0);
+      stage.style.setProperty("--seq", shown ? smooth(ramp(progress, .596, .612)) : 0);
       stage.style.setProperty("--split", `${split * 100}%`);
       stage.style.setProperty("--split-show", smooth(ramp(progress, 0.885, 0.906)) * (1 - smooth(ramp(progress, 0.917, 0.932))));
       grip.classList.toggle("eco-ready", comparing);
@@ -293,7 +315,16 @@
       const height = stage.clientHeight;
       if (!height) return;
       const scrollProgress = clamp((offset - bounds.top) / (root.offsetHeight - height), 0, 1);
-      const progress = storyProgress(scrollProgress * scrollDistance);
+      // 휠 한 칸의 큰 이동을 나눠 따라가 연속 프레임이 건너뛰어 보이지 않게 합니다.
+      const target = scrollProgress * scrollDistance;
+      const now = performance.now();
+      const inView = bounds.top < innerHeight && bounds.bottom > 0;
+      if (eased === null || !inView) eased = target;
+      else eased += (target - eased) * (1 - Math.exp(-Math.min(now - clock, 64) / 105));
+      if (Math.abs(target - eased) < .0006) eased = target;
+      else schedule();
+      clock = now;
+      const progress = storyProgress(eased);
       const base = shots.findLastIndex(shot => progress >= shot.enter);
       const previous = base - 1;
       const shot = shots[base];
@@ -354,7 +385,9 @@
     }
 
     function schedule() {
-      if (!frame) frame = requestAnimationFrame(update);
+      if (frame) return;
+      if (performance.now() - clock > 64) clock = performance.now() - 16;
+      frame = requestAnimationFrame(update);
     }
 
     function layout() {
