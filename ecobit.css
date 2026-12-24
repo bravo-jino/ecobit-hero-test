@@ -563,3 +563,15 @@
   .eco-split-grip { bottom: 41%; }
   .eco-real figure { margin-bottom: 0; }
 }
+
+/* 동작 줄이기·모바일: 풍경을 위쪽에 두어 사람과 차량이 문구 뒤에 묻히지 않게 한다 */
+@media (max-width: 700px) {
+  .eco:not(.eco-animated) :is(.eco-gap, .eco-limit, .eco-grid, .eco-reveal, .eco-read) .eco-visual { inset: 0 0 36%; }
+  .eco:not(.eco-animated) :is(.eco-gap, .eco-limit, .eco-grid, .eco-reveal, .eco-read) .eco-visual::after {
+    background: linear-gradient(0deg, var(--ink), transparent 26%, transparent 82%, #07111550);
+  }
+  .eco-limit { --image-focus: 28% 50%; }
+  .eco-grid { --image-focus: 82% 50%; }
+  .eco-reveal { --image-focus: 90% 50%; }
+  .eco-read { --image-focus: 95% 50%; }
+}
