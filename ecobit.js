@@ -19,8 +19,11 @@
     { enter: 0.682, settle: 0.746, rest: 0.751, hold: .70, from: [1.43, 68, 38], to: [1.01, 59, 30] },
     { enter: 0.795, settle: 0.863, rest: 0.907, hold: .75, from: [0.72, 50, 50], to: [1.11, 50, 50] },
     { enter: 0.948, settle: 1.017, rest: 1.078, hold: .65, from: [1.10, 50, 50], to: [1.00, 50, 50] },
+    { enter: 1.140, settle: 1.238, rest: 1.25, hold: .70, from: [1.04, 50, 50], to: [1.00, 50, 50] },
+    { enter: 1.285, settle: 1.358, rest: 1.37, hold: .70, from: [1.04, 50, 50], to: [1.00, 50, 50] },
+    { enter: 1.405, settle: 1.478, rest: 1.49, hold: .70, from: [1.04, 50, 50], to: [1.00, 50, 50] },
   ];
-  const storyEnd = 1.09;
+  const storyEnd = 1.50;
   // start를 넘으면 숫자가 올라가기 시작하고, 제목이 사라진 reset 아래로 되돌아가면 다시 준비합니다.
   const countUp = { start: .996, reset: .978, duration: 1500, to: 35 };
   const motionDistance = 7.75;
@@ -88,6 +91,12 @@
   const dayTrack = [[0.59, 0], [0.649, .02], [0.682, .10], [0.722, .36], [0.751, .5], [0.795, .54], [0.872, 1]];
   const nightTrack = [[0.952, 0], [1.025, 1]];
   const splitTrack = [[0.868, 1], [0.907, 0], [0.916, 0], [0.952, -1]];
+  // 악천후. s: 밤 전경 → 폴 하단(.5) → 디스플레이(.75) → 패널(1), a·b·c: 멈춘 동안 반복 재생하는 바람(25장).
+  const storm = { from: 1.085, frames: 101, loop: 25, rate: 16, stops: [["a", .5], ["b", .75], ["c", 1]] };
+  const stormTrack = [[1.085, 0], [1.25, .5], [1.37, .75], [1.49, 1]];
+  // 지시선이 가리키는 제품 부위(폴 하단, 디스플레이 옆면, 패널 프레임)의 화면 위치.
+  // Blender 카메라로 계산한 값: [첫 프레임, [[x, y], …]] 순서로 11·12·13번 장면.
+  const anchors = {"pc":[[36,[[0.6133,0.7258],[0.611,0.7176],[0.6097,0.7093],[0.6097,0.7011],[0.6111,0.693],[0.6141,0.685],[0.6188,0.6772],[0.6254,0.6695],[0.6339,0.6622],[0.6438,0.6551],[0.6545,0.6484],[0.665,0.6422],[0.6735,0.6366],[0.6781,0.6318],[0.6771,0.6279],[0.673,0.6291],[0.6695,0.6393],[0.6664,0.6584],[0.6635,0.6861],[0.6609,0.7223],[0.6584,0.767],[0.6561,0.8201],[0.6539,0.8812],[0.6519,0.9501],[0.6499,1.0264],[0.648,1.1096],[0.6463,1.1991],[0.6446,1.2942],[0.6431,1.394]]],[62,[[0.5537,-0.6205],[0.5509,-0.5488],[0.5484,-0.4705],[0.5461,-0.3863],[0.5441,-0.297],[0.5424,-0.2034],[0.5412,-0.1064],[0.5404,-0.0071],[0.54,0.0934],[0.5402,0.1942],[0.541,0.2941],[0.5424,0.392],[0.5445,0.4867],[0.5474,0.5772],[0.5507,0.6675],[0.5542,0.7615],[0.5578,0.8573],[0.5615,0.9534],[0.5653,1.0483],[0.5692,1.1403],[0.573,1.2281],[0.5767,1.3105],[0.5804,1.3865],[0.584,1.4553],[0.5875,1.5164],[0.5908,1.5695],[0.5939,1.6145]]],[84,[[0.4809,-0.3564],[0.4864,-0.2376],[0.4919,-0.1242],[0.4973,-0.0174],[0.5026,0.0821],[0.5077,0.1735],[0.5126,0.2565],[0.5172,0.3307],[0.5216,0.3961],[0.5255,0.4529],[0.529,0.5012],[0.5322,0.5413],[0.5348,0.5737],[0.5369,0.5986],[0.5384,0.6163],[0.5394,0.627],[0.5397,0.6306]]]],"mo":[[36,[[0.3681,0.4869],[0.3679,0.4835],[0.3695,0.4803],[0.373,0.4772],[0.3788,0.4742],[0.3872,0.4713],[0.3984,0.4687],[0.4124,0.4662],[0.429,0.464],[0.4477,0.4619],[0.4671,0.4601],[0.4851,0.4584],[0.4988,0.4569],[0.505,0.4555],[0.5005,0.4541],[0.4908,0.4554],[0.4823,0.4621],[0.4751,0.4738],[0.4689,0.4903],[0.4636,0.5115],[0.4592,0.537],[0.4554,0.5666],[0.4523,0.6],[0.4497,0.6371],[0.4477,0.6775],[0.446,0.7208],[0.4447,0.7667],[0.4437,0.8149],[0.443,0.8649]]],[62,[[0.2645,-0.3007],[0.2634,-0.2547],[0.2627,-0.206],[0.2623,-0.1553],[0.2623,-0.1028],[0.2626,-0.049],[0.2632,0.0057],[0.2641,0.0608],[0.2653,0.1158],[0.2668,0.1704],[0.2686,0.2239],[0.2708,0.2758],[0.2733,0.3258],[0.2762,0.3734],[0.2799,0.4207],[0.2847,0.4697],[0.2904,0.5194],[0.2969,0.5688],[0.304,0.6171],[0.3116,0.6634],[0.3195,0.7069],[0.3276,0.7472],[0.3357,0.7837],[0.3437,0.8162],[0.3516,0.8444],[0.3592,0.8683],[0.3664,0.888]]],[84,[[0.1749,-0.0804],[0.1873,-0.0174],[0.1996,0.0418],[0.2118,0.097],[0.2236,0.1477],[0.2349,0.1937],[0.2457,0.235],[0.2558,0.2715],[0.2652,0.3033],[0.2737,0.3307],[0.2812,0.3537],[0.2878,0.3727],[0.2934,0.3879],[0.2978,0.3995],[0.3011,0.4077],[0.3031,0.4127],[0.3038,0.4143]]]]};
   function track(points, value) {
     if (value <= points[0][0]) return points[0][1];
     const end = points.findIndex(point => point[0] >= value);
@@ -108,7 +117,7 @@
 
   function createSequence(canvas, onLoad) {
     const context = canvas.getContext("2d", { alpha: false });
-    let set, day = [], night = [], queue = [], running = 0, started = false, last = "";
+    let set, day = [], night = [], gale = {}, queue = [], running = 0, started = false, stormy = false, last = "";
     const ready = (image) => image && image.complete && image.naturalWidth > 0;
     function pump() {
       while (running < 6 && queue.length) {
@@ -140,6 +149,41 @@
       }
       pump();
     }
+    // 악천후 프레임은 뒤쪽 장면에 가까워졌을 때만 받습니다.
+    function startStorm() {
+      if (stormy || !started) return;
+      stormy = true;
+      gale = { s: [], a: [], b: [], c: [] };
+      const seen = new Set();
+      const add = (key, count, step) => {
+        for (let index = 0; index < count; index += step) {
+          const name = `${key}_${String(index).padStart(3, "0")}.webp?v=2`;
+          if (seen.has(name)) continue;
+          seen.add(name);
+          queue.push([gale[key], index, name]);
+        }
+      };
+      for (const step of [25, 5, 2, 1]) add("s", storm.frames, step);
+      for (const [key] of storm.stops) add(key, storm.loop, 1);
+      pump();
+    }
+    function drawStorm(progress, seconds) {
+      const index = Math.round(progress * (storm.frames - 1));
+      const stop = storm.stops.find(([, at]) => index === Math.round(at * (storm.frames - 1)));
+      let image, key;
+      if (stop) {
+        const step = Math.floor(seconds * storm.rate) % storm.loop;
+        // 반복 프레임이 모두 준비된 다음에 재생해 바람이 끊겨 보이지 않게 합니다.
+        if (gale[stop[0]]?.length === storm.loop && gale[stop[0]].every(ready)) { image = gale[stop[0]][step]; key = stop[0] + step; }
+      }
+      if (!image) {
+        const found = gale.s ? nearest(gale.s, index) : -1;
+        if (found < 0) return false;
+        image = gale.s[found]; key = "s" + found;
+      }
+      if (key !== last) { last = key; paint(image); }
+      return true;
+    }
     function nearest(list, index) {
       for (let gap = 0; gap < list.length; gap += 1) {
         if (ready(list[index - gap])) return index - gap;
@@ -151,8 +195,10 @@
       const next = width / height < .95 ? sequence.mo : sequence.pc;
       if (next !== set) {
         const resume = started;
-        set = next; day = []; night = []; queue = []; started = false;
+        const storming = stormy;
+        set = next; day = []; night = []; gale = {}; queue = []; started = false; stormy = false;
         if (resume) start();
+        if (storming) startStorm();
       }
       const density = Math.min(devicePixelRatio || 1, 2);
       canvas.width = Math.round(width * density);
@@ -191,7 +237,103 @@
       const at = (size, full, axis) => (size - full * scale) * set.focus[axis] + full * scale * set.sun[axis];
       return [at(width, set.width, 0), at(height, set.height, 1), set.zoom];
     }
-    return { start, resize, draw, sunAt, focus: () => set.focus[0] };
+    // 제품 부위의 화면 위치(px). 연속 프레임 사이는 보간해 카메라를 따라 붙어 다닙니다.
+    function anchorAt(index, progress, width, height) {
+      const [first, points] = (set === sequence.mo ? anchors.mo : anchors.pc)[index];
+      const frame = clamp(progress * (storm.frames - 1) - first, 0, points.length - 1);
+      const low = Math.floor(frame);
+      const next = points[Math.min(low + 1, points.length - 1)];
+      const [x, y] = points[low].map((value, axis) => mix(value, next[axis], frame - low));
+      const scale = Math.max(width / set.width, height / set.height);
+      return [
+        (width - set.width * scale) * set.focus[0] + set.width * scale * x,
+        (height - set.height * scale) * set.focus[1] + set.height * scale * y,
+      ];
+    }
+    return { start, startStorm, anchorAt, resize, draw, drawStorm, sunAt, focus: () => set.focus[0] };
+  }
+
+  // 빗줄기와 눈보라. 스크롤을 멈춰도 계속 몰아치도록 실시간으로 그립니다.
+  function createWeather(canvas) {
+    const context = canvas.getContext("2d");
+    const flake = document.createElement("canvas");
+    flake.width = flake.height = 32;
+    const brush = flake.getContext("2d");
+    const glow = brush.createRadialGradient(16, 16, 0, 16, 16, 16);
+    glow.addColorStop(0, "#fff"); glow.addColorStop(.35, "#ffffffd0"); glow.addColorStop(1, "#fff0");
+    brush.fillStyle = glow; brush.fillRect(0, 0, 32, 32);
+    // 먼 것부터 [개수 비율, 속도(화면 높이/초), 길이, 굵기, 투명도]
+    const rain = [[.50, 1.5, .035, .8, .26], [.34, 2.2, .065, 1.2, .30], [.16, 3.1, .12, 1.9, .24]];
+    // [개수 비율, 속도, 반지름, 투명도]
+    const snow = [[.62, .22, 1.5, .75], [.32, .38, 2.7, .85], [.06, .70, 7, .38]];
+    const drops = Array.from({ length: 640 }, () => [Math.random(), Math.random(), Math.random()]);
+    let width = 0, height = 0, density = 1, shift = 0, fall = 0, before = 0, clean = true;
+    function resize(nextWidth, nextHeight) {
+      density = Math.min(devicePixelRatio || 1, 1.5);
+      width = nextWidth; height = nextHeight;
+      canvas.width = Math.round(width * density);
+      canvas.height = Math.round(height * density);
+      clean = true;
+    }
+    function clear() {
+      if (clean) return;
+      context.setTransform(1, 0, 0, 1, 0, 0);
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      clean = true;
+    }
+    const wrap = (value) => value - Math.floor(value);
+    function draw(now, raining, snowing) {
+      clear();
+      const passed = Math.min(now - before, 60) / 1000;
+      before = now;
+      if (raining <= 0 && snowing <= 0) return;
+      clean = false;
+      // 돌풍: 세기가 불규칙하게 오르내립니다.
+      const time = now / 1000;
+      const gust = .5 + .28 * Math.sin(time * 1.1) + .22 * Math.sin(time * 2.7 + 1.3);
+      fall += passed;
+      shift += passed * mix(.7, 1.35, gust);
+      context.setTransform(density, 0, 0, density, 0, 0);
+      const total = clamp(width * height / 2600, 150, drops.length);
+      const slant = mix(.30, .52, gust);
+      const reach = width + height * .6;
+      if (raining > 0) {
+        context.strokeStyle = "#dfe9f5";
+        context.lineCap = "round";
+        let index = 0;
+        for (const [share, speed, length, thick, alpha] of rain) {
+          const end = Math.min(drops.length, index + Math.round(total * share));
+          context.globalAlpha = alpha * raining;
+          context.lineWidth = thick;
+          context.beginPath();
+          for (; index < end; index += 1) {
+            const [x, y, z] = drops[index];
+            const top = wrap(y + fall * speed * (.85 + .3 * z)) * 1.25 * height - height * .15;
+            const size = length * height * (.6 + .8 * z);
+            const left = wrap(x + shift * speed * .16) * reach - height * .5 + top * slant;
+            context.moveTo(left, top);
+            context.lineTo(left - size * slant, top - size);
+          }
+          context.stroke();
+        }
+      }
+      if (snowing > 0) {
+        let index = 0;
+        for (const [share, speed, radius, alpha] of snow) {
+          const end = Math.min(drops.length, index + Math.round(total * share));
+          context.globalAlpha = alpha * snowing;
+          for (; index < end; index += 1) {
+            const [x, y, z] = drops[index];
+            const size = radius * (.6 + .9 * z) * 2;
+            const top = wrap(y + fall * speed * (.7 + .6 * z)) * (height + 40) - 20 + Math.sin(time * 2 + z * 40) * 7;
+            const left = wrap(x + shift * speed * (1.1 + .5 * z) * height / width) * (width + 60) - 30;
+            context.drawImage(flake, left - size, top - size, size * 2, size * 2);
+          }
+        }
+      }
+      context.globalAlpha = 1;
+    }
+    return { resize, clear, draw };
   }
 
   function interpolateCamera(camera, progress) {
@@ -244,6 +386,15 @@
     let counting = false;
     let countFrame = 0;
     let clock = 0;
+    let story = 0;
+    let seen = false;
+    let stormFrame = 0;
+    let stopped = { stop: -1, since: 0 };
+    const callout = root.querySelector(".eco-callout");
+    const calloutLine = callout.querySelector(".eco-callout-line");
+    const calloutMark = callout.querySelector(".eco-callout-mark");
+    const firstStorm = scenes.findIndex(scene => scene.classList.contains("eco-storm"));
+    const weather = createWeather(root.querySelector(".eco-weather"));
     const frames = createSequence(canvas, () => schedule());
     root.style.setProperty("--eco-top", `${offset}px`);
 
@@ -321,6 +472,16 @@
 
     function moveSequence(progress) {
       if (progress > .30) frames.start();
+      if (progress > .80) frames.startStorm();
+      story = progress;
+      if (progress > storm.from) {
+        stage.style.setProperty("--seq", 1);
+        stage.style.setProperty("--split-show", 0);
+        grip.classList.remove("eco-ready");
+        if (!stormFrame) blow(performance.now());
+        return;
+      }
+      weather.clear();
       const line = frames.focus();
       const wipe = track(splitTrack, progress);
       // 1 = 모두 낮, 0 = 제품 중심에서 반반, -1 = 모두 밤
@@ -336,6 +497,55 @@
       field.style.setProperty("--install", smooth(ramp(progress, 0.718, 0.746)) * (1 - smooth(ramp(progress, 0.762, 0.79))));
     }
 
+    // 제목에서 제품 부위까지 이어지는 지시선. 표시가 먼저 찍히고 선이 제목 쪽으로 뻗어 나옵니다.
+    function point(view) {
+      const index = active - firstStorm;
+      const scene = scenes[active];
+      const shown = index >= 0 ? Number(scene.style.getPropertyValue("--copy")) || 0 : 0;
+      callout.style.opacity = smooth(ramp(shown, .15, .55));
+      if (shown <= .15) return;
+      const { width, height, left, top } = stage.getBoundingClientRect();
+      const [x, y] = frames.anchorAt(index, view, width, height);
+      const below = width / height < .95;
+      const range = document.createRange();
+      range.selectNodeContents(scene.querySelector(below ? ".eco-tag" : "h2"));
+      const text = range.getBoundingClientRect();
+      let bendX, bendY, tail;
+      if (below) {
+        // 세로 화면: 표시에서 왼쪽 아래로 꺾은 뒤 제목 위까지 곧게 내려옵니다.
+        bendX = Math.min(text.left - left + 5, x - 30);
+        const floor = text.top - top - 12;
+        bendY = Math.min(y + (x - bendX) * .7, floor - 20);
+        tail = `V${floor.toFixed(1)}`;
+      } else {
+        // 가로 화면: 제목 높이로 곧게 가다가 표시 앞에서 한 번 꺾입니다.
+        const startX = text.right - left + 26;
+        bendY = (text.top + text.bottom) / 2 - top;
+        bendX = Math.max(startX + 30, x - 34 - Math.abs(y - bendY) * .55);
+        tail = `H${startX.toFixed(1)}`;
+      }
+      const reach = Math.hypot(x - bendX, y - bendY) || 1;
+      const endX = x - (x - bendX) / reach * 17;
+      const endY = y - (y - bendY) / reach * 17;
+      calloutLine.setAttribute("d", `M${endX.toFixed(1)} ${endY.toFixed(1)}L${bendX.toFixed(1)} ${bendY.toFixed(1)}${tail}`);
+      calloutLine.style.strokeDashoffset = 1 - smooth(ramp(shown, .35, 1));
+      calloutMark.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+    }
+
+    // 악천후 구간에서는 스크롤과 상관없이 매 프레임 비·눈·바람을 그립니다.
+    function blow(now) {
+      stormFrame = 0;
+      if (!seen || story <= storm.from || !root.classList.contains("eco-continuous")) { weather.clear(); callout.style.opacity = 0; return; }
+      const view = track(stormTrack, story);
+      const index = Math.round(view * (storm.frames - 1));
+      if (stopped.stop !== index) stopped = { stop: index, since: now };
+      if (!frames.drawStorm(view, (now - stopped.since) / 1000)) frames.draw(1, 1, 0);
+      const raining = smooth(ramp(view, .04, .22)) * (1 - smooth(ramp(view, .78, .88)));
+      weather.draw(now, raining, smooth(ramp(view, .80, .94)));
+      point(view);
+      stormFrame = requestAnimationFrame(blow);
+    }
+
     function update() {
       frame = 0;
       if (!root.classList.contains("eco-animated")) return;
@@ -347,6 +557,7 @@
       const target = scrollProgress * scrollDistance;
       const now = performance.now();
       const inView = bounds.top < innerHeight && bounds.bottom > 0;
+      seen = inView;
       if (eased === null || !inView) eased = target;
       else eased += (target - eased) * (1 - Math.exp(-Math.min(now - clock, 64) / 105));
       if (Math.abs(target - eased) < .0006) eased = target;
@@ -463,7 +674,10 @@
       if (!world.hasAttribute("src")) world.src = new URL(world.dataset.worldSrc, assetBase).href;
       root.classList.toggle("eco-continuous", world.complete && world.naturalWidth > 0);
       if (root.classList.contains("eco-continuous")) resizeWorld();
-      if (stage.clientHeight) frames.resize(stage.clientWidth, stage.clientHeight);
+      if (stage.clientHeight) {
+        frames.resize(stage.clientWidth, stage.clientHeight);
+        weather.resize(stage.clientWidth, stage.clientHeight);
+      }
       update();
     }
 

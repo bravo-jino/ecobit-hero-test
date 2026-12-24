@@ -6,6 +6,7 @@
       <span class="eco-dawn"></span>
       <span class="eco-sunlight"></span>
       <canvas class="eco-seq"></canvas>
+      <canvas class="eco-weather"></canvas>
       <span class="eco-seq-shade"></span>
     </div>
     <div class="eco-scenes">
@@ -96,17 +97,42 @@
           <p class="eco-tag">초저전력 운영</p>
           <h2 id="eco-operations" class="eco-duration" aria-label="최대 35일"><span aria-hidden="true">최대 <strong data-eco-days>35</strong>일</span></h2>
           <p class="eco-description">태양광으로 배터리를 다시 충전하지 못해도<br class="eco-desktop"> 운영을 이어갑니다.</p>
+        </div>
+      </article>
+      <article class="eco-scene eco-storm" aria-labelledby="eco-wind">
+        <div class="eco-visual"><img data-src="seq/pc/s_050.webp?v=2" alt="강풍에 벼가 눕는 빗속에서도 곧게 서 있는 ECOBIT 폴 하단" decoding="async"></div>
+        <div class="eco-copy">
+          <p class="eco-tag" lang="en">Wind Load Design</p>
+          <h2 id="eco-wind">내풍압 설계</h2>
+        </div>
+      </article>
+      <article class="eco-scene eco-storm" aria-labelledby="eco-ip">
+        <div class="eco-visual"><img data-src="seq/pc/s_075.webp?v=2" alt="빗방울이 맺힌 ECOBIT 전자종이 디스플레이" decoding="async"></div>
+        <div class="eco-copy">
+          <p class="eco-tag" lang="en">Water &amp; Dust Protection</p>
+          <h2 id="eco-ip">IP65 등급 방수·방진</h2>
+        </div>
+      </article>
+      <article class="eco-scene eco-storm" aria-labelledby="eco-rust">
+        <div class="eco-visual"><img data-src="seq/pc/s_100.webp?v=2" alt="눈 덮인 들판을 배경으로 한 ECOBIT 태양광 패널" decoding="async"></div>
+        <div class="eco-copy">
+          <p class="eco-tag" lang="en">Corrosion-Resistant Material</p>
+          <h2 id="eco-rust">내부식성 소재</h2>
           <a class="eco-cta" data-eco-product href="https://www.ecobit.co.kr/products">ECOBIT 제품 알아보기 <span aria-hidden="true">↗</span></a>
         </div>
       </article>
     </div>
+    <svg class="eco-callout" aria-hidden="true">
+      <path class="eco-callout-line" pathLength="1"></path>
+      <g class="eco-callout-mark"><circle class="eco-callout-halo" r="25"></circle><circle class="eco-callout-ring" r="16"></circle><path d="M-6 0H6M0-6V6"></path></g>
+    </svg>
     <div class="eco-top">
       <a class="eco-skip" href="#ecobit-end">Hero 건너뛰기 <span aria-hidden="true">↘</span></a>
     </div>
     <div class="eco-bottom">
       <button class="eco-next" type="button" aria-label="다음 장면"><span class="eco-arrow" aria-hidden="true">↓</span><span class="eco-next-label">스크롤로 보기</span></button>
       <div class="eco-chapters" role="group" aria-label="장면 바로가기">
-        <span class="eco-index" aria-hidden="true">01 / 10</span>
+        <span class="eco-index" aria-hidden="true">01 / 13</span>
         <button type="button" aria-label="1. 정류장의 일상" aria-current="step"></button>
         <button type="button" aria-label="2. 버스정보안내기"></button>
         <button type="button" aria-label="3. 설치의 한계"></button>
@@ -117,6 +143,9 @@
         <button type="button" aria-label="8. ECOBIT"></button>
         <button type="button" aria-label="9. 주야간 화면"></button>
         <button type="button" aria-label="10. 최대 35일 운영"></button>
+        <button type="button" aria-label="11. 내풍압 설계"></button>
+        <button type="button" aria-label="12. IP65 방수·방진"></button>
+        <button type="button" aria-label="13. 내부식성 소재"></button>
       </div>
     </div>
   </div>
