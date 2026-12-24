@@ -475,7 +475,8 @@
 
 @media (max-width: 700px) {
   .eco-world::after {
-    background: linear-gradient(0deg, #061016 5%, #061016e8 24%, #061016aa 43%, transparent 72%, #06101660);
+    background: linear-gradient(180deg, transparent calc(var(--world-floor, 200%) - 17vh), #061016b8 calc(var(--world-floor, 200%) - 6vh), #061016 var(--world-floor, 200%)),
+                linear-gradient(0deg, #061016 5%, #061016e8 24%, #061016aa 40%, transparent 62%, #06101650);
   }
   .eco-detail, .eco-cms { inset: 9% var(--edge) auto; }
   .eco-detail { height: 48%; }
@@ -514,10 +515,12 @@
 }
 /* 6→7번: 해(--sun-x, --sun-y)에서부터 3D 장면이 퍼져 나온다 */
 .eco-rising .eco-seq {
-  -webkit-mask-image: radial-gradient(circle at var(--sun-x, 50%) var(--sun-y, 50%), #000 calc(var(--rise, 0px) * .3), transparent var(--rise, 0px));
-  mask-image: radial-gradient(circle at var(--sun-x, 50%) var(--sun-y, 50%), #000 calc(var(--rise, 0px) * .3), transparent var(--rise, 0px));
+  -webkit-mask-image: radial-gradient(circle at var(--sun-x, 50%) var(--sun-y, 50%), #000 calc(var(--rise, 0px) * .52), transparent var(--rise, 0px));
+  mask-image: radial-gradient(circle at var(--sun-x, 50%) var(--sun-y, 50%), #000 calc(var(--rise, 0px) * .52), transparent var(--rise, 0px));
 }
-.eco-limit { --image-focus: 36% 50%; }
+.eco-limit { --image-focus: 14% 50%; }
+.eco-reveal { --image-focus: 82% 50%; }
+.eco-read { --image-focus: 78% 50%; }
 .eco-solar { --image-focus: 68% 45%; }
 .eco-field, .eco-display, .eco-operations { --image-focus: 67.5% 50%; }
 .eco-field .eco-visual img { filter: none; }

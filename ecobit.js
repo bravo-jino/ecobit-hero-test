@@ -52,27 +52,37 @@
     }
     return mix(previousRest, storyEnd, easeMotion(ramp(distance, previousEnd, scrollDistance)));
   }
-  const camera = [
-    [0, .10, .50, 1.36],
-    [.157, .235, .55, 1.42],
-    [.256, .41, .50, 1.0],
-    [0.36, .43, .63, 1.18],
-    [0.47, .55, .57, 1.27],
-    [0.565, .75, .54, 1.10],
-    [0.648, .926, .467, 1.84],
-    [0.67, .930, .468, 1.78],
-    [0.746, .90, .54, 1.03],
-    [0.875, .95, .50, 1.22],
-    [1.09, .98, .48, 1.15],
-  ];
-  const sun = { x: .9285, y: .398 };
+  // [진행률, 그림 속 x, y, 배율]. 가로가 긴 그림이라 PC와 모바일 카메라를 따로 둡니다.
+  const cameras = {
+    pc: [
+      [0, .100, .64, 1.50],
+      [.157, .106, .71, 1.85],
+      [.256, .298, .62, 1.00],
+      [.362, .345, .72, 1.25],
+      [.46, .646, .50, 1.00],
+      [.56, .859, .72, 1.12],
+      [.604, .950, .604, 1.60],
+      [1.09, .950, .604, 1.60],
+    ],
+    mo: [
+      [0, .100, .68, 1.10],
+      [.157, .112, .71, 1.26],
+      [.256, .262, .70, .68],
+      [.362, .357, .71, .72],
+      [.46, .674, .50, .64],
+      [.56, .890, .70, .62],
+      [.604, .930, .604, 1.00],
+      [1.09, .930, .604, 1.00],
+    ],
+  };
+  const sun = { x: .9504, y: .6046 };
   // 6→7번 전환: 그림의 해를 3D 해와 같은 자리로 옮긴 뒤(lock), 해에서부터 3D 장면이 퍼져 나옵니다(rise).
   const sunrise = { lock: [.562, .604], rise: [.598, .644] };
   // Blender 연속 프레임. day: 일출 → 제품 → 화면 근접, night: 밤 근접 → 밤 전경.
   // focus 는 화면 비율이 달라 잘릴 때 고정할 위치(제품 중심)입니다.
   const sequence = {
     pc: { path: "seq/pc/", width: 1920, height: 1080, day: 121, night: 31, focus: [.675, .5], sun: [.692, .433], zoom: 1.7 },
-    mo: { path: "seq/mo/", width: 810, height: 1440, day: 121, night: 31, focus: [.485, .3], sun: [.731, .320], zoom: 1.9 },
+    mo: { path: "seq/mo/", width: 810, height: 1440, day: 121, night: 31, focus: [.485, .3], sun: [.731, .320], zoom: 1.25 },
   };
   // [스토리 진행률, 연속 프레임 진행률]. 제품이 안 보이는 회전 구간은 짧게 지나갑니다.
   const dayTrack = [[0.59, 0], [0.649, .02], [0.682, .10], [0.722, .36], [0.751, .5], [0.795, .54], [0.872, 1]];
@@ -184,7 +194,7 @@
     return { start, resize, draw, sunAt, focus: () => set.focus[0] };
   }
 
-  function interpolateCamera(progress) {
+  function interpolateCamera(camera, progress) {
     const index = Math.min(camera.length - 2, camera.findLastIndex(point => point[0] <= progress));
     const start = camera[index];
     const end = camera[index + 1];
@@ -262,20 +272,32 @@
 
     function moveWorld(progress) {
       if (!geometry) return;
-      const [worldX, worldY, cameraZoom] = interpolateCamera(progress);
       const { width, height, imageWidth, imageHeight } = geometry;
-      const focus = width <= 700 ? .52 : .63;
+      const mobile = width <= 700;
+      const [keyX, worldY, keyZoom] = interpolateCamera(mobile ? cameras.mo : cameras.pc, progress);
+      // PC 구도는 16:10 기준. 화면 비율이 달라도 가로로 보이는 범위를 비슷하게 맞춥니다.
+      const cameraZoom = mobile ? keyZoom : Math.max(1, keyZoom * clamp(width / height / 1.6, .6, 1.15));
+      const focus = mobile ? .52 : .63;
+      // 태블릿처럼 폭이 좁으면 피사체가 있는 오른쪽 끝을 기준으로 맞춥니다.
+      const cropped = mobile ? 0 : Math.max(0, .32 / keyZoom - width / (imageWidth * cameraZoom));
+      const worldX = keyX + (1 - focus) * cropped;
       const lock = smooth(ramp(progress, ...sunrise.lock));
       const [sunX, sunY, sunZoom] = frames.sunAt(width, height);
-      // 그림 오른쪽 끝이 드러나지 않으면서 해를 맞출 수 있는 배율
-      const reach = clamp((width - sunX) / (imageWidth * (1 - sun.x)), sunZoom, 2.6);
+      // 그림 오른쪽과 아래쪽 끝이 드러나지 않으면서 해를 맞출 수 있는 배율
+      const reach = clamp(Math.max(
+        (width - sunX) / (imageWidth * (1 - sun.x)),
+        mobile ? 0 : (height - sunY) / (imageHeight * (1 - sun.y)),
+      ), sunZoom, 3.2);
       const zoom = mix(cameraZoom, reach, lock);
       const scaledWidth = imageWidth * zoom;
       const scaledHeight = imageHeight * zoom;
       let panX = clamp(width * focus - scaledWidth * worldX, width - scaledWidth, 0);
-      let panY = clamp(height * .53 - scaledHeight * worldY, height - scaledHeight, 0);
+      // 모바일은 그림을 위로 올리고, 그림 아래쪽(--world-floor)은 문구 자리로 어둡게 이어집니다.
+      const lowest = mobile ? height * .5 - scaledHeight : height - scaledHeight;
+      let panY = clamp(height * (mobile ? .42 : .53) - scaledHeight * worldY, lowest, 0);
       panX = clamp(mix(panX, sunX - scaledWidth * sun.x, lock), width - scaledWidth, 0);
-      panY = clamp(mix(panY, sunY - scaledHeight * sun.y, lock), height - scaledHeight, 0);
+      panY = clamp(mix(panY, sunY - scaledHeight * sun.y, lock), lowest, 0);
+      stage.style.setProperty("--world-floor", `${panY + scaledHeight}px`);
       stage.style.setProperty("--world-x", `${panX}px`);
       stage.style.setProperty("--world-y", `${panY}px`);
       stage.style.setProperty("--world-zoom", zoom);
