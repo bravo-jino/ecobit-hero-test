@@ -69,8 +69,8 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, #061016f2, #061016b8 29%, #06101622 71%),
-              linear-gradient(0deg, #061016df, transparent 28%, transparent 82%, #06101668);
+  background: linear-gradient(90deg, #061016ea, #061016ad 27%, #06101662 46%, #0610160a 68%),
+              linear-gradient(0deg, #061016c4, transparent 24%, transparent 86%, #06101640);
 }
 .eco-continuous .eco-world::before {
   content: "";
@@ -78,8 +78,15 @@
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  background: #07162c;
+  background: #0a141c;
   opacity: var(--world-shade, 0);
+}
+.eco-dawn {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle 95vmax at var(--sun-x, 50%) var(--sun-y, 50%), #ffc587e0, #eda069c4 14%, #d99a7cb0 34%, #b98a849c 62%, #7d6f7a80);
+  opacity: var(--dawn, 0);
+  pointer-events: none;
 }
 .eco-sunlight {
   position: absolute;
@@ -476,7 +483,7 @@
 @media (max-width: 700px) {
   .eco-world::after {
     background: linear-gradient(180deg, transparent calc(var(--world-floor, 200%) - 17vh), #061016b8 calc(var(--world-floor, 200%) - 6vh), #061016 var(--world-floor, 200%)),
-                linear-gradient(0deg, #061016 5%, #061016e8 24%, #061016aa 40%, transparent 62%, #06101650);
+                linear-gradient(0deg, #061016 5%, #061016e8 24%, #061016aa 40%, transparent 62%, #06101638);
   }
   .eco-detail, .eco-cms { inset: 9% var(--edge) auto; }
   .eco-detail { height: 48%; }
@@ -515,8 +522,8 @@
 }
 /* 6→7번: 해(--sun-x, --sun-y)에서부터 3D 장면이 퍼져 나온다 */
 .eco-rising .eco-seq {
-  -webkit-mask-image: radial-gradient(circle at var(--sun-x, 50%) var(--sun-y, 50%), #000 calc(var(--rise, 0px) * .52), transparent var(--rise, 0px));
-  mask-image: radial-gradient(circle at var(--sun-x, 50%) var(--sun-y, 50%), #000 calc(var(--rise, 0px) * .52), transparent var(--rise, 0px));
+  -webkit-mask-image: radial-gradient(circle at var(--sun-x, 50%) var(--sun-y, 50%), #000 calc(var(--rise, 0px) * .22), transparent var(--rise, 0px));
+  mask-image: radial-gradient(circle at var(--sun-x, 50%) var(--sun-y, 50%), #000 calc(var(--rise, 0px) * .22), transparent var(--rise, 0px));
 }
 .eco-limit { --image-focus: 14% 50%; }
 .eco-reveal { --image-focus: 82% 50%; }

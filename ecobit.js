@@ -75,7 +75,7 @@
       [1.09, .930, .604, 1.00],
     ],
   };
-  const sun = { x: .9504, y: .6046 };
+  const sun = { x: .951, y: .5915 };
   // 6→7번 전환: 그림의 해를 3D 해와 같은 자리로 옮긴 뒤(lock), 해에서부터 3D 장면이 퍼져 나옵니다(rise).
   const sunrise = { lock: [.562, .604], rise: [.598, .644] };
   // Blender 연속 프레임. day: 일출 → 제품 → 화면 근접, night: 밤 근접 → 밤 전경.
@@ -305,11 +305,13 @@
       stage.style.setProperty("--opening-opacity", 1 - opening);
       stage.style.setProperty("--opening-zoom", mix(1.28, 1.02, smooth(ramp(progress, 0, .14))));
       // 문제의식 장면부터 굴착·농촌까지 풍경을 살짝 가라앉혀 분위기를 바꿉니다.
-      stage.style.setProperty("--world-shade", .32 * smooth(ramp(progress, .185, .250)) * (1 - .6 * smooth(ramp(progress, .275, .355))));
+      stage.style.setProperty("--world-shade", .17 * smooth(ramp(progress, .185, .250)) * (1 - .6 * smooth(ramp(progress, .275, .355))));
       const sunlight = smooth(ramp(progress, .574, .612)) * (1 - smooth(ramp(progress, .622, .648)));
       stage.style.setProperty("--sun-x", `${panX + scaledWidth * sun.x}px`);
       stage.style.setProperty("--sun-y", `${panY + scaledHeight * sun.y}px`);
       stage.style.setProperty("--sun-glow", sunlight * .9);
+      // 흐린 아침 풍경이 해에서부터 따뜻하게 물든 다음 3D 일출로 이어집니다.
+      stage.style.setProperty("--dawn", smooth(ramp(progress, .566, .608)));
       const rise = ramp(progress, ...sunrise.rise);
       const span = Math.hypot(Math.max(sunX, width - sunX), Math.max(sunY, height - sunY));
       stage.style.setProperty("--rise", `${span * 1.5 * rise ** 1.6}px`);
