@@ -21,6 +21,8 @@
     { enter: 0.948, settle: 1.017, rest: 1.078, hold: .65, from: [1.10, 50, 50], to: [1.00, 50, 50] },
   ];
   const storyEnd = 1.09;
+  // start를 넘으면 숫자가 올라가기 시작하고, 제목이 사라진 reset 아래로 되돌아가면 다시 준비합니다.
+  const countUp = { start: .996, reset: .978, duration: 1500, to: 35 };
   const motionDistance = 7.75;
   let cumulativeHold = 0;
   const holdBands = shots.map(({ rest, hold }) => {
@@ -229,6 +231,8 @@
     const visible = new Set();
     let dragged = null;
     let eased = null;
+    let counting = false;
+    let countFrame = 0;
     let clock = 0;
     const frames = createSequence(canvas, () => schedule());
     root.style.setProperty("--eco-top", `${offset}px`);
@@ -349,8 +353,8 @@
       const fadeIn = smooth(ramp(transition, 0.48, 0.89));
       draw(base, progress, blend, fadeIn, 14 * (1 - fadeIn), 1);
       if (root.classList.contains("eco-continuous")) moveWorld(progress);
-      const count = String(Math.round(35 * smooth(ramp(progress, 1., 1.074))));
-      if (days.textContent !== count) days.textContent = count;
+      if (!counting && progress >= countUp.start) runCount();
+      else if (counting && progress < countUp.reset) resetCount();
       if (active === current) return;
 
       active = current;
@@ -363,6 +367,29 @@
       const final = active === scenes.length - 1;
       nextLabel.textContent = final ? "다음 콘텐츠" : active === 0 ? "스크롤로 보기" : "다음 장면";
       next.setAttribute("aria-label", final ? "Hero 다음 콘텐츠로 이동" : "다음 장면");
+    }
+
+    // 35일: 임계점을 넘으면 스크롤과 상관없이 정해진 시간 동안 0에서 35까지 올라갑니다.
+    function showCount(value) {
+      const text = String(value);
+      if (days.textContent !== text) days.textContent = text;
+    }
+    function runCount() {
+      counting = true;
+      const begin = performance.now();
+      const step = (now) => {
+        const time = clamp((now - begin) / countUp.duration, 0, 1);
+        showCount(Math.round(countUp.to * (1 - (1 - time) ** 2.2)));
+        countFrame = time < 1 ? requestAnimationFrame(step) : 0;
+      };
+      showCount(0);
+      countFrame = requestAnimationFrame(step);
+    }
+    function resetCount(value = 0) {
+      cancelAnimationFrame(countFrame);
+      countFrame = 0;
+      counting = false;
+      showCount(value);
     }
 
     function draw(index, progress, opacity, copy, copyY, layer) {
@@ -404,9 +431,10 @@
           scene.inert = false;
           load(index, index !== 0);
         });
-        days.textContent = "35";
+        resetCount(countUp.to);
         return;
       }
+      if (!counting) showCount(0);
       root.style.height = `${stage.clientHeight * (1 + scrollDistance)}px`;
       if (!world.hasAttribute("src")) world.src = new URL(world.dataset.worldSrc, assetBase).href;
       root.classList.toggle("eco-continuous", world.complete && world.naturalWidth > 0);
