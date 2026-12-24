@@ -520,7 +520,7 @@
 }
 .eco-limit { --image-focus: 14% 50%; }
 .eco-reveal { --image-focus: 82% 50%; }
-.eco-read { --image-focus: 78% 50%; }
+.eco-read { --image-focus: 88% 50%; }
 .eco-solar { --image-focus: 68% 45%; }
 .eco-field, .eco-display, .eco-operations { --image-focus: 67.5% 50%; }
 .eco-field .eco-visual img { filter: none; }
