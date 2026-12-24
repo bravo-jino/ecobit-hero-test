@@ -19,21 +19,30 @@
     { enter: 0.682, settle: 0.746, rest: 0.751, hold: .70, from: [1.43, 68, 38], to: [1.01, 59, 30] },
     { enter: 0.795, settle: 0.863, rest: 0.907, hold: .75, from: [0.72, 50, 50], to: [1.11, 50, 50] },
     { enter: 0.948, settle: 1.017, rest: 1.078, hold: .65, from: [1.10, 50, 50], to: [1.00, 50, 50] },
-    { enter: 1.140, settle: 1.238, rest: 1.25, hold: .70, from: [1.04, 50, 50], to: [1.00, 50, 50] },
-    { enter: 1.285, settle: 1.358, rest: 1.37, hold: .70, from: [1.04, 50, 50], to: [1.00, 50, 50] },
-    { enter: 1.405, settle: 1.478, rest: 1.49, hold: .70, from: [1.04, 50, 50], to: [1.00, 50, 50] },
+    { enter: 1.140, settle: 1.238, rest: 1.25, from: [1.04, 50, 50], to: [1.00, 50, 50] },
+    { enter: 1.285, settle: 1.358, rest: 1.37, from: [1.04, 50, 50], to: [1.00, 50, 50] },
+    { enter: 1.405, settle: 1.478, rest: 1.49, from: [1.04, 50, 50], to: [1.00, 50, 50] },
   ];
   const storyEnd = 1.50;
   // start를 넘으면 숫자가 올라가기 시작하고, 제목이 사라진 reset 아래로 되돌아가면 다시 준비합니다.
   const countUp = { start: .996, reset: .978, duration: 1500, to: 35 };
   const motionDistance = 7.75;
+  // 악천후 장면: 스크롤이 임계점을 넘으면 카메라가 스스로 다음 제품 부위까지 이동하고, 도착하면 멈춥니다.
+  // lead: 35일 장면이 끝나고 첫 이동이 시작되기까지, length: 장면마다 머무는 스크롤 길이, back: 되돌아갈 때의 여유(화면 높이의 배수)
+  // travel: 이동 시간, dwell: 빠르게 넘겨도 제목을 읽을 수 있게 머무는 최소 시간(ms)
+  const auto = { first: 10, lead: .12, length: .75, back: .10, travel: [2600, 2300, 2300], dwell: 900 };
   let cumulativeHold = 0;
-  const holdBands = shots.map(({ rest, hold }) => {
+  const holdBands = shots.slice(0, auto.first).map(({ rest, hold }) => {
     const start = rest * motionDistance + cumulativeHold;
     cumulativeHold += hold;
     return { rest, start, end: start + hold };
   });
-  const scrollDistance = motionDistance * storyEnd + cumulativeHold;
+  const scrolled = holdBands.at(-1);
+  shots.slice(auto.first).forEach(({ rest }, index) => {
+    const start = scrolled.end + auto.lead + index * auto.length;
+    holdBands.push({ rest, start, end: start + auto.length });
+  });
+  const scrollDistance = holdBands.at(-1).end;
 
   function easeMotion(weight) {
     const edge = .18;
@@ -47,13 +56,14 @@
     let previousRest = 0;
     for (const band of holdBands) {
       if (distance < band.start) {
+        if (band.start > scrolled.end) return previousRest;
         return mix(previousRest, band.rest, easeMotion(ramp(distance, previousEnd, band.start)));
       }
-      if (distance <= band.end) return band.rest;
+      if (distance < band.end) return band.rest;
       previousEnd = band.end;
       previousRest = band.rest;
     }
-    return mix(previousRest, storyEnd, easeMotion(ramp(distance, previousEnd, scrollDistance)));
+    return previousRest;
   }
   // [진행률, 그림 속 x, y, 배율]. 가로가 긴 그림이라 PC와 모바일 카메라를 따로 둡니다.
   const cameras = {
@@ -92,7 +102,9 @@
   const nightTrack = [[0.952, 0], [1.025, 1]];
   const splitTrack = [[0.868, 1], [0.907, 0], [0.916, 0], [0.952, -1]];
   // 악천후. s: 밤 전경 → 폴 하단(.5) → 디스플레이(.75) → 패널(1), a·b·c: 멈춘 동안 반복 재생하는 바람(25장).
-  const storm = { from: 1.085, frames: 101, loop: 25, rate: 16, stops: [["a", .5], ["b", .75], ["c", 1]] };
+  // m: 자동 이동이 끊겨 보이지 않게 s 사이를 채우는 프레임. 번호는 s 한 칸을 6으로 나눈 값입니다.
+  // calm: 도착한 뒤 바람이 잦아들어 화면이 멈추기까지의 시간(ms)
+  const storm = { from: 1.085, frames: 101, fine: 6, loop: 25, calm: 2600, stops: [["a", .5], ["b", .75], ["c", 1]] };
   const stormTrack = [[1.085, 0], [1.25, .5], [1.37, .75], [1.49, 1]];
   // 지시선이 가리키는 제품 부위(폴 하단, 디스플레이 옆면, 패널 프레임)의 화면 위치.
   // Blender 카메라로 계산한 값: [첫 프레임, [[x, y], …]] 순서로 11·12·13번 장면.
@@ -117,15 +129,22 @@
 
   function createSequence(canvas, onLoad) {
     const context = canvas.getContext("2d", { alpha: false });
-    let set, day = [], night = [], gale = {}, queue = [], running = 0, started = false, stormy = false, last = "";
+    let set, day = [], night = [], gale = {}, queue = [], running = 0, started = false, stormy = false, last = "", went = 0, shown = 0;
     const ready = (image) => image && image.complete && image.naturalWidth > 0;
     function pump() {
-      while (running < 6 && queue.length) {
-        const [list, index, name] = queue.shift();
+      while (running < 16 && queue.length) {
+        const [list, index, name, tries = 0] = queue.shift();
         const image = new Image();
         image.decoding = "async";
         running += 1;
-        image.onload = image.onerror = () => { running -= 1; onLoad(); pump(); };
+        image.onload = () => { running -= 1; onLoad(); pump(); };
+        // 받기에 실패한 프레임은 잠시 뒤 다시 받습니다. 세 번 실패하면 이웃 프레임으로 대신합니다.
+        image.onerror = () => {
+          running -= 1;
+          if (tries < 3) setTimeout(() => { if (list[index] === image) { queue.unshift([list, index, name, tries + 1]); pump(); } }, 300 * 2 ** tries);
+          else image.lost = true;
+          pump();
+        };
         image.src = new URL(set.path + name, assetBase).href;
         list[index] = image;
       }
@@ -153,7 +172,7 @@
     function startStorm() {
       if (stormy || !started) return;
       stormy = true;
-      gale = { s: [], a: [], b: [], c: [] };
+      gale = { s: [], a: [], b: [], c: [], m: [] };
       const seen = new Set();
       const add = (key, count, step) => {
         for (let index = 0; index < count; index += step) {
@@ -164,24 +183,55 @@
         }
       };
       for (const step of [25, 5, 2, 1]) add("s", storm.frames, step);
-      for (const [key] of storm.stops) add(key, storm.loop, 1);
+      const fill = (from, to, step) => {
+        for (let index = from; index < to; index += step) if (index % storm.fine) queue.push([gale.m, index, `m_${String(index).padStart(3, "0")}.webp?v=1`]);
+      };
+      // 카메라가 지나가는 순서대로: 11번 이동 → 바람 → 12번 이동 → 바람 → 13번 이동 → 바람
+      fill(3, 300, 6);
+      add("a", storm.loop, 1);
+      fill(302, 450, 2);
+      add("b", storm.loop, 1);
+      fill(452, 600, 2);
+      add("c", storm.loop, 1);
       pump();
     }
-    function drawStorm(progress, seconds) {
-      const index = Math.round(progress * (storm.frames - 1));
-      const stop = storm.stops.find(([, at]) => index === Math.round(at * (storm.frames - 1)));
-      let image, key;
-      if (stop) {
-        const step = Math.floor(seconds * storm.rate) % storm.loop;
-        // 반복 프레임이 모두 준비된 다음에 재생해 바람이 끊겨 보이지 않게 합니다.
-        if (gale[stop[0]]?.length === storm.loop && gale[stop[0]].every(ready)) { image = gale[stop[0]][step]; key = stop[0] + step; }
+    // rested: 멈춘 장면 번호(이동 중이면 -1), since: 도착한 뒤 지난 시간(ms). 실제로 그린 프레임의 진행률을 돌려줍니다.
+    function drawStorm(progress, rested, since) {
+      const loop = rested < 0 ? null : gale[storm.stops[rested][0]];
+      if (loop?.length === storm.loop && loop.every(ready) && since < storm.calm) {
+        // 바람이 한 번 훑고 지나가며 점점 느려지다가 첫 프레임에서 멈춥니다. 느려질수록 앞뒤 프레임을 섞어 부드럽게 잇습니다.
+        const phase = storm.loop * (1 - (1 - since / storm.calm) ** 2);
+        const step = Math.floor(phase);
+        last = "";
+        paint(loop[step % storm.loop]);
+        if (since > storm.calm * .3) {
+          context.globalAlpha = phase - step;
+          paint(loop[(step + 1) % storm.loop]);
+          context.globalAlpha = 1;
+        }
+        return progress;
       }
-      if (!image) {
-        const found = gale.s ? nearest(gale.s, index) : -1;
-        if (found < 0) return false;
-        image = gale.s[found]; key = "s" + found;
+      if (!gale.s) return -1;
+      const total = (storm.frames - 1) * storm.fine;
+      const exact = progress * total;
+      const coarse = nearest(gale.s, Math.round(exact / storm.fine));
+      let image = gale.s[coarse], found = coarse * storm.fine;
+      for (let gap = 0; gap < 3; gap += 1) {
+        const index = [Math.round(exact) - gap, Math.round(exact) + gap].find(value => ready(gale.m[value]));
+        if (index !== undefined && Math.abs(index - exact) < Math.abs(found - exact)) { found = index; image = gale.m[index]; }
       }
-      if (key !== last) { last = key; paint(image); }
+      if (!image) return -1;
+      // 받는 도중에 더 가까운 프레임이 도착해도 진행 방향과 반대로 되돌아가지 않게 합니다.
+      const turned = (found - shown) * (exact - went) < 0 && last === `s${shown}`;
+      went = exact;
+      if (turned) return shown / total;
+      shown = found;
+      if (last !== `s${found}`) { last = `s${found}`; paint(image); }
+      return found / total;
+    }
+    // 자동 이동이 지나갈 구간의 프레임이 모두 도착했는지 (from, to: 악천후 구간의 0~1 진행률)
+    function stormReady(from, to) {
+      for (let index = Math.round(from * (storm.frames - 1)); index <= Math.round(to * (storm.frames - 1)); index += 1) if (!ready(gale.s?.[index]) && !gale.s?.[index]?.lost) return false;
       return true;
     }
     function nearest(list, index) {
@@ -250,10 +300,10 @@
         (height - set.height * scale) * set.focus[1] + set.height * scale * y,
       ];
     }
-    return { start, startStorm, anchorAt, resize, draw, drawStorm, sunAt, focus: () => set.focus[0] };
+    return { start, startStorm, stormReady, anchorAt, resize, draw, drawStorm, sunAt, focus: () => set.focus[0] };
   }
 
-  // 빗줄기와 눈보라. 스크롤을 멈춰도 계속 몰아치도록 실시간으로 그립니다.
+  // 빗줄기와 눈보라. 스크롤과 상관없이 실시간으로 그립니다.
   function createWeather(canvas) {
     const context = canvas.getContext("2d");
     const flake = document.createElement("canvas");
@@ -267,7 +317,7 @@
     // [개수 비율, 속도, 반지름, 투명도]
     const snow = [[.62, .22, 1.5, .75], [.32, .38, 2.7, .85], [.06, .70, 7, .38]];
     const drops = Array.from({ length: 640 }, () => [Math.random(), Math.random(), Math.random()]);
-    let width = 0, height = 0, density = 1, shift = 0, fall = 0, before = 0, clean = true;
+    let width = 0, height = 0, density = 1, shift = 0, fall = 0, time = 0, before = 0, clean = true;
     function resize(nextWidth, nextHeight) {
       density = Math.min(devicePixelRatio || 1, 1.5);
       width = nextWidth; height = nextHeight;
@@ -282,14 +332,15 @@
       clean = true;
     }
     const wrap = (value) => value - Math.floor(value);
-    function draw(now, raining, snowing) {
+    // pace: 1 = 몰아침, 0에 가까울수록 느린 화면처럼 잦아듦
+    function draw(now, raining, snowing, pace) {
       clear();
-      const passed = Math.min(now - before, 60) / 1000;
+      const passed = Math.min(now - before, 60) / 1000 * pace;
       before = now;
       if (raining <= 0 && snowing <= 0) return;
       clean = false;
       // 돌풍: 세기가 불규칙하게 오르내립니다.
-      const time = now / 1000;
+      time += passed;
       const gust = .5 + .28 * Math.sin(time * 1.1) + .22 * Math.sin(time * 2.7 + 1.3);
       fall += passed;
       shift += passed * mix(.7, 1.35, gust);
@@ -303,13 +354,13 @@
         let index = 0;
         for (const [share, speed, length, thick, alpha] of rain) {
           const end = Math.min(drops.length, index + Math.round(total * share));
-          context.globalAlpha = alpha * raining;
+          context.globalAlpha = alpha * raining * mix(.55, 1, pace);
           context.lineWidth = thick;
           context.beginPath();
           for (; index < end; index += 1) {
             const [x, y, z] = drops[index];
             const top = wrap(y + fall * speed * (.85 + .3 * z)) * 1.25 * height - height * .15;
-            const size = length * height * (.6 + .8 * z);
+            const size = length * height * (.6 + .8 * z) * mix(.3, 1, pace);
             const left = wrap(x + shift * speed * .16) * reach - height * .5 + top * slant;
             context.moveTo(left, top);
             context.lineTo(left - size * slant, top - size);
@@ -321,7 +372,7 @@
         let index = 0;
         for (const [share, speed, radius, alpha] of snow) {
           const end = Math.min(drops.length, index + Math.round(total * share));
-          context.globalAlpha = alpha * snowing;
+          context.globalAlpha = alpha * snowing * mix(.7, 1, pace);
           for (; index < end; index += 1) {
             const [x, y, z] = drops[index];
             const size = radius * (.6 + .9 * z) * 2;
@@ -389,7 +440,11 @@
     let story = 0;
     let seen = false;
     let stormFrame = 0;
-    let stopped = { stop: -1, since: 0 };
+    let pace = 1;
+    let paced = 0;
+    // 자동 이동 상태. goal: 스크롤이 가리키는 장면(0 = 35일), at: 지금 멈춰 있는 장면, leg: 진행 중인 이동
+    const ride = { goal: 0, at: 0, leg: null, since: -1e6, value: null, speed: 0 };
+    const stops = holdBands.slice(auto.first - 1).map(band => band.rest);
     const callout = root.querySelector(".eco-callout");
     const calloutLine = callout.querySelector(".eco-callout-line");
     const calloutMark = callout.querySelector(".eco-callout-mark");
@@ -502,7 +557,9 @@
       const index = active - firstStorm;
       const scene = scenes[active];
       const shown = index >= 0 ? Number(scene.style.getPropertyValue("--copy")) || 0 : 0;
-      callout.style.opacity = smooth(ramp(shown, .15, .55));
+      // 떠날 때는 제목보다 먼저 사라져, 화면 밖으로 나가는 표시가 제목 위를 지나지 않게 합니다.
+      const leaving = ride.leg && ride.leg.to !== index + 1;
+      callout.style.opacity = leaving ? smooth(ramp(shown, .72, 1)) : smooth(ramp(shown, .15, .55));
       if (shown <= .15) return;
       const { width, height, left, top } = stage.getBoundingClientRect();
       const [x, y] = frames.anchorAt(index, view, width, height);
@@ -537,13 +594,65 @@
       stormFrame = 0;
       if (!seen || story <= storm.from || !root.classList.contains("eco-continuous")) { weather.clear(); callout.style.opacity = 0; return; }
       const view = track(stormTrack, story);
-      const index = Math.round(view * (storm.frames - 1));
-      if (stopped.stop !== index) stopped = { stop: index, since: now };
-      if (!frames.drawStorm(view, (now - stopped.since) / 1000)) frames.draw(1, 1, 0);
+      const rested = ride.leg ? -1 : ride.at - 1;
+      const since = Math.max(0, now - ride.since);
+      const drawn = frames.drawStorm(view, rested, since);
+      if (drawn < 0) frames.draw(1, 1, 0);
+      // 이동하는 동안에는 몰아치고, 도착하면 느린 화면처럼 잦아듭니다.
+      const wanted = rested < 0 ? 1 : mix(1, .1, smooth(ramp(since, 0, storm.calm)));
+      pace += (wanted - pace) * (1 - Math.exp(-Math.min(now - paced, 64) / 180));
+      paced = now;
       const raining = smooth(ramp(view, .04, .22)) * (1 - smooth(ramp(view, .78, .88)));
-      weather.draw(now, raining, smooth(ramp(view, .80, .94)));
-      point(view);
+      weather.draw(now, raining, smooth(ramp(view, .80, .94)), pace);
+      point(drawn < 0 ? view : drawn);
       stormFrame = requestAnimationFrame(blow);
+    }
+
+    function autoplay(target, distance, now, jump) {
+      while (ride.goal < stops.length - 1 && target >= holdBands[auto.first + ride.goal].start) ride.goal += 1;
+      while (ride.goal > 0 && target < holdBands[auto.first + ride.goal - 1].start - auto.back) ride.goal -= 1;
+      if (jump) {
+        Object.assign(ride, { at: ride.goal, leg: null, since: -1e6, value: null, speed: 0 });
+        return ride.goal ? stops[ride.goal] : storyProgress(distance);
+      }
+      // 앞쪽 장면으로 멀리 되돌아가면 구간마다 멈추지 않고 곧바로 따라갑니다.
+      if (ride.goal === 0 && target < scrolled.start - 1 && (ride.at || ride.leg)) {
+        Object.assign(ride, { at: 0, value: ride.value ?? stops[ride.at], leg: null, speed: 0 });
+      }
+      const depart = (to, time) => {
+        ride.leg = { to, back: ride.leg ? ride.leg.to : ride.at, start: now, time, value: ride.value ?? stops[ride.at], speed: ride.speed };
+      };
+      if (ride.leg) {
+        const { to, back } = ride.leg;
+        // 이동 중에 반대로 스크롤하면 끊기지 않고 방향을 돌립니다.
+        if (to > back ? ride.goal <= back : ride.goal >= back) depart(back, 1500);
+        const leg = ride.leg;
+        const t = clamp((now - leg.start) / leg.time, 0, 1);
+        const span = stops[leg.to] - leg.value;
+        const push = clamp(leg.speed * leg.time, -3 * Math.abs(span), 3 * Math.abs(span));
+        ride.value = leg.value + span * smooth(t) + push * t * (1 - t) ** 2;
+        ride.speed = (span * 6 * t * (1 - t) + push * (1 - t) * (1 - 3 * t)) / leg.time;
+        if (t === 1) Object.assign(ride, { at: leg.to, leg: null, since: now, value: stops[leg.to], speed: 0 });
+      } else if (ride.goal !== ride.at) {
+        const lag = Math.abs(ride.goal - ride.at);
+        const forward = ride.goal > ride.at;
+        if (now - ride.since >= (forward ? lag > 1 ? 250 : auto.dwell : 0)) {
+          const to = ride.at + Math.sign(ride.goal - ride.at);
+          // 인터넷이 느려 프레임이 덜 왔으면 최대 2초까지 기다렸다가 출발합니다.
+          const span = [0, ...storm.stops.map(stop => stop[1])];
+          ride.held ??= now;
+          if (forward && now - ride.held < 2000 && !frames.stormReady(span[ride.at], span[to])) { schedule(); return ride.value ?? stops[ride.at]; }
+          ride.held = null;
+          depart(to, auto.travel[Math.max(to, ride.at) - 1] * (lag > 1 ? .55 : forward ? 1 : .75));
+        }
+      } else if (ride.at === 0) {
+        // 35일 장면으로 돌아오면 다시 스크롤을 그대로 따라갑니다.
+        const story = storyProgress(distance);
+        if (ride.value === null || Math.abs(ride.value - story) < .002) { ride.value = null; return story; }
+        ride.value += (story - ride.value) * (1 - Math.exp(-Math.min(now - clock, 64) / 120));
+      }
+      if (ride.leg || ride.goal !== ride.at || (ride.at === 0 && ride.value !== null)) schedule();
+      return ride.value ?? stops[ride.at];
     }
 
     function update() {
@@ -558,12 +667,13 @@
       const now = performance.now();
       const inView = bounds.top < innerHeight && bounds.bottom > 0;
       seen = inView;
-      if (eased === null || !inView) eased = target;
+      const jump = eased === null || !inView;
+      if (jump) eased = target;
       else eased += (target - eased) * (1 - Math.exp(-Math.min(now - clock, 64) / 105));
       if (Math.abs(target - eased) < .0006) eased = target;
       else schedule();
+      const progress = autoplay(target, eased, now, jump);
       clock = now;
-      const progress = storyProgress(eased);
       const base = shots.findLastIndex(shot => progress >= shot.enter);
       const previous = base - 1;
       const shot = shots[base];

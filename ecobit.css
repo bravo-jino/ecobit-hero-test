@@ -8,7 +8,7 @@
 /* 새 문구에만 쓰는 글자 보충 */
 @font-face {
   font-family: "ECOBIT Text";
-  src: url("./assets/fonts/ecobit-text-extra.woff?v=10") format("woff");
+  src: url("./assets/fonts/ecobit-text-extra.woff") format("woff");
   font-style: normal;
   font-weight: 100 900;
   font-display: swap;
