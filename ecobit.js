@@ -69,8 +69,8 @@
   // Blender 연속 프레임. day: 일출 → 제품 → 화면 근접, night: 밤 근접 → 밤 전경.
   // focus 는 화면 비율이 달라 잘릴 때 고정할 위치(제품 중심)입니다.
   const sequence = {
-    pc: { path: "seq/pc/", width: 960, height: 540, day: 121, night: 31, focus: [.675, .5], sun: [.692, .433], zoom: 1.7 },
-    mo: { path: "seq/mo/", width: 540, height: 960, day: 121, night: 31, focus: [.485, .3], sun: [.731, .320], zoom: 1.9 },
+    pc: { path: "seq/pc/", width: 1920, height: 1080, day: 121, night: 31, focus: [.675, .5], sun: [.692, .433], zoom: 1.7 },
+    mo: { path: "seq/mo/", width: 810, height: 1440, day: 121, night: 31, focus: [.485, .3], sun: [.731, .320], zoom: 1.9 },
   };
   // [스토리 진행률, 연속 프레임 진행률]. 제품이 안 보이는 회전 구간은 짧게 지나갑니다.
   const dayTrack = [[0.59, 0], [0.649, .02], [0.682, .10], [0.722, .36], [0.751, .5], [0.795, .54], [0.872, 1]];
@@ -115,7 +115,7 @@
       const seen = new Set();
       const add = (list, prefix, count, step) => {
         for (let index = 0; index < count; index += step) {
-          const name = `${prefix}_${String(index).padStart(3, "0")}.webp`;
+          const name = `${prefix}_${String(index).padStart(3, "0")}.webp?v=3`;
           if (seen.has(name)) continue;
           seen.add(name);
           queue.push([list, index, name]);
