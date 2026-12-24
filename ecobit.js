@@ -18,19 +18,21 @@
     { enter: 0.576, settle: 0.642, rest: 0.649, hold: .60, from: [1.10, 87, 36], to: [1.46, 93, 39] },
     { enter: 0.682, settle: 0.746, rest: 0.751, hold: .70, from: [1.43, 68, 38], to: [1.01, 59, 30] },
     { enter: 0.795, settle: 0.863, rest: 0.907, hold: .75, from: [0.72, 50, 50], to: [1.11, 50, 50] },
-    { enter: 0.948, settle: 1.017, rest: 1.078, hold: .65, from: [1.10, 50, 50], to: [1.00, 50, 50] },
-    { enter: 1.140, settle: 1.238, rest: 1.25, from: [1.04, 50, 50], to: [1.00, 50, 50] },
-    { enter: 1.285, settle: 1.358, rest: 1.37, from: [1.04, 50, 50], to: [1.00, 50, 50] },
-    { enter: 1.405, settle: 1.478, rest: 1.49, from: [1.04, 50, 50], to: [1.00, 50, 50] },
+    { enter: 0.950, settle: 1.020, rest: 1.030, hold: 1.20, from: [1.00, 50, 50], to: [1.00, 50, 50] },
+    { enter: 1.078, settle: 1.147, rest: 1.208, hold: .65, from: [1.10, 50, 50], to: [1.00, 50, 50] },
+    { enter: 1.270, settle: 1.368, rest: 1.38, from: [1.04, 50, 50], to: [1.00, 50, 50] },
+    { enter: 1.415, settle: 1.488, rest: 1.50, from: [1.04, 50, 50], to: [1.00, 50, 50] },
+    { enter: 1.535, settle: 1.608, rest: 1.62, from: [1.04, 50, 50], to: [1.00, 50, 50] },
+    { enter: 1.640, settle: 1.735, rest: 1.75, from: [1.00, 50, 50], to: [1.00, 50, 50] },
   ];
-  const storyEnd = 1.50;
+  const storyEnd = 1.76;
   // start를 넘으면 숫자가 올라가기 시작하고, 제목이 사라진 reset 아래로 되돌아가면 다시 준비합니다.
-  const countUp = { start: .996, reset: .978, duration: 1500, to: 35 };
+  const countUp = { start: 1.126, reset: 1.108, duration: 1500, to: 35 };
   const motionDistance = 7.75;
   // 악천후 장면: 스크롤이 임계점을 넘으면 카메라가 스스로 다음 제품 부위까지 이동하고, 도착하면 멈춥니다.
   // lead: 35일 장면이 끝나고 첫 이동이 시작되기까지, length: 장면마다 머무는 스크롤 길이, back: 되돌아갈 때의 여유(화면 높이의 배수)
   // travel: 이동 시간, dwell: 빠르게 넘겨도 제목을 읽을 수 있게 머무는 최소 시간(ms)
-  const auto = { first: 10, lead: .12, length: .75, back: .10, travel: [2600, 2300, 2300], dwell: 900 };
+  const auto = { first: 11, lead: .12, length: .75, back: .10, travel: [2600, 2300, 2300, 1500], dwell: 900 };
   let cumulativeHold = 0;
   const holdBands = shots.slice(0, auto.first).map(({ rest, hold }) => {
     const start = rest * motionDistance + cumulativeHold;
@@ -75,17 +77,17 @@
       [.46, .646, .50, 1.00],
       [.56, .859, .72, 1.12],
       [.604, .950, .604, 1.60],
-      [1.09, .950, .604, 1.60],
+      [1.22, .950, .604, 1.60],
     ],
     mo: [
-      [0, .116, .70, .82],
-      [.157, .1245, .73, .92],
+      [0, .110, .70, .82],
+      [.157, .111, .73, .92],
       [.256, .262, .70, .68],
       [.362, .357, .71, .72],
       [.46, .674, .50, .64],
       [.56, .890, .70, .62],
       [.604, .930, .604, 1.00],
-      [1.09, .930, .604, 1.00],
+      [1.22, .930, .604, 1.00],
     ],
   };
   const sun = { x: .951, y: .5915 };
@@ -99,15 +101,24 @@
   };
   // [스토리 진행률, 연속 프레임 진행률]. 제품이 안 보이는 회전 구간은 짧게 지나갑니다.
   const dayTrack = [[0.59, 0], [0.649, .02], [0.682, .10], [0.722, .36], [0.751, .5], [0.795, .54], [0.872, 1]];
-  const nightTrack = [[0.952, 0], [1.025, 1]];
+  const nightTrack = [[1.082, 0], [1.155, 1]];
   const splitTrack = [[0.868, 1], [0.907, 0], [0.916, 0], [0.952, -1]];
+  // 분해 장면: 밤 화면이 어두워진 뒤 제품이 나타나고(enter), 도착하면 저절로 분해됩니다. 떠날 때는 다시 어두워지며 밤 화면으로 돌아갑니다(leave).
+  // 실제 조립 순서로 벌어진 뒤(split) 잠깐 멈추고, 전자종이가 뒤에서 앞으로 나옵니다. 시간은 ms.
+  const inside = {
+    load: .62, enter: [.952, .978, .974, 1.004], leave: [1.036, 1.064, 1.060, 1.090], play: 1.008, reset: .962,
+    frames: 101, split: .4, title: 1000, open: 1100, hold: 250, swap: 1650, label: 180,
+    slide: [[0, 0], [.4, .85], [.7, .5], [1, 0]],
+    pc: { path: "seq/pc/", width: 1920, height: 1080, marks: [[.2777, .3129], [.4182, .5093], [.4735, .7987]], rows: [.17, .47, .75] },
+    mo: { path: "seq/mo/", width: 810, height: 1440, marks: [[.2928, .2368], [.4917, .3250], [.5651, .4560]], rows: [.60, .70, .80] },
+  };
   // 악천후. s: 밤 전경 → 폴 하단(.5) → 디스플레이(.75) → 패널(1), a·b·c: 멈춘 동안 반복 재생하는 바람(25장).
   // m: 자동 이동이 끊겨 보이지 않게 s 사이를 채우는 프레임. 번호는 s 한 칸을 6으로 나눈 값입니다.
   // calm: 도착한 뒤 바람이 잦아들어 화면이 멈추기까지의 시간(ms)
-  const storm = { from: 1.085, frames: 101, fine: 6, loop: 25, calm: 2600, stops: [["a", .5], ["b", .75], ["c", 1]] };
-  const stormTrack = [[1.085, 0], [1.25, .5], [1.37, .75], [1.49, 1]];
+  const storm = { from: 1.215, frames: 101, fine: 6, loop: 25, calm: 2600, stops: [["a", .5], ["b", .75], ["c", 1]] };
+  const stormTrack = [[1.215, 0], [1.38, .5], [1.50, .75], [1.62, 1]];
   // 지시선이 가리키는 제품 부위(폴 하단, 디스플레이 옆면, 패널 프레임)의 화면 위치.
-  // Blender 카메라로 계산한 값: [첫 프레임, [[x, y], …]] 순서로 11·12·13번 장면.
+  // Blender 카메라로 계산한 값: [첫 프레임, [[x, y], …]] 순서로 12·13·14번 장면.
   const anchors = {"pc":[[36,[[0.6133,0.7258],[0.611,0.7176],[0.6097,0.7093],[0.6097,0.7011],[0.6111,0.693],[0.6141,0.685],[0.6188,0.6772],[0.6254,0.6695],[0.6339,0.6622],[0.6438,0.6551],[0.6545,0.6484],[0.665,0.6422],[0.6735,0.6366],[0.6781,0.6318],[0.6771,0.6279],[0.673,0.6291],[0.6695,0.6393],[0.6664,0.6584],[0.6635,0.6861],[0.6609,0.7223],[0.6584,0.767],[0.6561,0.8201],[0.6539,0.8812],[0.6519,0.9501],[0.6499,1.0264],[0.648,1.1096],[0.6463,1.1991],[0.6446,1.2942],[0.6431,1.394]]],[62,[[0.5537,-0.6205],[0.5509,-0.5488],[0.5484,-0.4705],[0.5461,-0.3863],[0.5441,-0.297],[0.5424,-0.2034],[0.5412,-0.1064],[0.5404,-0.0071],[0.54,0.0934],[0.5402,0.1942],[0.541,0.2941],[0.5424,0.392],[0.5445,0.4867],[0.5474,0.5772],[0.5507,0.6675],[0.5542,0.7615],[0.5578,0.8573],[0.5615,0.9534],[0.5653,1.0483],[0.5692,1.1403],[0.573,1.2281],[0.5767,1.3105],[0.5804,1.3865],[0.584,1.4553],[0.5875,1.5164],[0.5908,1.5695],[0.5939,1.6145]]],[84,[[0.4809,-0.3564],[0.4864,-0.2376],[0.4919,-0.1242],[0.4973,-0.0174],[0.5026,0.0821],[0.5077,0.1735],[0.5126,0.2565],[0.5172,0.3307],[0.5216,0.3961],[0.5255,0.4529],[0.529,0.5012],[0.5322,0.5413],[0.5348,0.5737],[0.5369,0.5986],[0.5384,0.6163],[0.5394,0.627],[0.5397,0.6306]]]],"mo":[[36,[[0.3681,0.4869],[0.3679,0.4835],[0.3695,0.4803],[0.373,0.4772],[0.3788,0.4742],[0.3872,0.4713],[0.3984,0.4687],[0.4124,0.4662],[0.429,0.464],[0.4477,0.4619],[0.4671,0.4601],[0.4851,0.4584],[0.4988,0.4569],[0.505,0.4555],[0.5005,0.4541],[0.4908,0.4554],[0.4823,0.4621],[0.4751,0.4738],[0.4689,0.4903],[0.4636,0.5115],[0.4592,0.537],[0.4554,0.5666],[0.4523,0.6],[0.4497,0.6371],[0.4477,0.6775],[0.446,0.7208],[0.4447,0.7667],[0.4437,0.8149],[0.443,0.8649]]],[62,[[0.2645,-0.3007],[0.2634,-0.2547],[0.2627,-0.206],[0.2623,-0.1553],[0.2623,-0.1028],[0.2626,-0.049],[0.2632,0.0057],[0.2641,0.0608],[0.2653,0.1158],[0.2668,0.1704],[0.2686,0.2239],[0.2708,0.2758],[0.2733,0.3258],[0.2762,0.3734],[0.2799,0.4207],[0.2847,0.4697],[0.2904,0.5194],[0.2969,0.5688],[0.304,0.6171],[0.3116,0.6634],[0.3195,0.7069],[0.3276,0.7472],[0.3357,0.7837],[0.3437,0.8162],[0.3516,0.8444],[0.3592,0.8683],[0.3664,0.888]]],[84,[[0.1749,-0.0804],[0.1873,-0.0174],[0.1996,0.0418],[0.2118,0.097],[0.2236,0.1477],[0.2349,0.1937],[0.2457,0.235],[0.2558,0.2715],[0.2652,0.3033],[0.2737,0.3307],[0.2812,0.3537],[0.2878,0.3727],[0.2934,0.3879],[0.2978,0.3995],[0.3011,0.4077],[0.3031,0.4127],[0.3038,0.4143]]]]};
   function track(points, value) {
     if (value <= points[0][0]) return points[0][1];
@@ -303,6 +314,122 @@
     return { start, startStorm, stormReady, anchorAt, resize, draw, drawStorm, sunAt, focus: () => set.focus[0] };
   }
 
+  // 분해 장면. 스크롤로 도착하면 정해진 시간 동안 스스로 재생하고, 끝나면 부품 이름을 붙인 채 멈춥니다.
+  function createInside(root) {
+    const canvas = root.querySelector("canvas");
+    const context = canvas.getContext("2d", { alpha: false });
+    const marks = root.querySelector("svg");
+    const parts = [...root.querySelectorAll(".eco-parts li")];
+    const ready = (image) => image?.complete && image.naturalWidth > 0;
+    let set, list = [], queue = [], running = 0, started = false, begin = null, waited = 0, frame = 0, last = -1, shown = 0;
+    function pump() {
+      const images = list;
+      while (running < 8 && queue.length) {
+        const [index, tries] = queue.shift();
+        const image = new Image();
+        const done = () => { running -= 1; pump(); };
+        image.decoding = "async";
+        running += 1;
+        image.onload = () => { done(); if (list === images && shown > 0 && !frame) render(performance.now()); };
+        image.onerror = () => {
+          done();
+          if (tries < 3) setTimeout(() => { if (list === images) { queue.unshift([index, tries + 1]); pump(); } }, 300 * 2 ** tries);
+        };
+        image.src = new URL(`${set.path}x_${String(index).padStart(3, "0")}.webp?v=1`, assetBase).href;
+        images[index] = image;
+      }
+    }
+    function start() {
+      if (started || !set) return;
+      started = true;
+      const seen = new Set();
+      for (const step of [100, 20, 4, 2, 1]) for (let index = 0; index < inside.frames; index += step) {
+        if (!seen.has(index)) { seen.add(index); queue.push([index, 0]); }
+      }
+      pump();
+    }
+    const enough = () => { for (let index = 0; index < inside.frames; index += 4) if (!ready(list[index])) return false; return true; };
+    const opened = inside.title + inside.open + inside.hold + inside.swap;
+    function amount(time) {
+      const { split, open, hold, swap } = inside;
+      if (time < open) return split * Math.max(0, time) / open;
+      return Math.min(1, split + (1 - split) * Math.max(0, time - open - hold) / swap);
+    }
+    function paint(wanted) {
+      let index = -1;
+      for (let gap = 0; gap < inside.frames && index < 0; gap += 1) index = [wanted - gap, wanted + gap].find(value => ready(list[value])) ?? -1;
+      if (index < 0 || index === last) return;
+      last = index;
+      const scale = Math.max(canvas.width / set.width, canvas.height / set.height);
+      const width = set.width * scale, height = set.height * scale;
+      // 좁은 휴대폰에서는 부품이 왼쪽으로 나오는 동안만 그림을 오른쪽으로 밀어 잘리지 않게 합니다.
+      const slide = set === inside.mo ? track(inside.slide, index / (inside.frames - 1)) : 0;
+      context.drawImage(list[index], (canvas.width - width) / 2 * (1 - slide), (canvas.height - height) / 2, width, height);
+    }
+    function render(now) {
+      frame = 0;
+      // 인터넷이 느려 프레임이 덜 왔으면 닫힌 모습으로 최대 2초까지 기다립니다.
+      if (begin !== null && now - begin > inside.title && waited < 2000 && !enough()) {
+        waited += now - begin - inside.title;
+        begin = now - inside.title;
+      }
+      const time = begin === null ? 0 : now - begin;
+      paint(Math.round(amount(time - inside.title) * (inside.frames - 1)));
+      root.classList.toggle("eco-open", time >= inside.title);
+      const named = (index) => time >= opened + index * inside.label;
+      parts.forEach((part, index) => part.classList.toggle("eco-on", named(index)));
+      [...marks.children].forEach((mark, index) => mark.classList.toggle("eco-on", named(index)));
+      if (begin !== null && shown > 0 && !named(parts.length - 1)) frame = requestAnimationFrame(render);
+    }
+    function move(progress) {
+      if (progress > inside.load) start();
+      const [dark, covered, art, full] = inside.enter;
+      const [fade, gone, lift, night] = inside.leave;
+      const cover = smooth(ramp(progress, dark, covered)) * (1 - smooth(ramp(progress, lift, night)));
+      const shine = smooth(ramp(progress, art, full)) * (1 - smooth(ramp(progress, fade, gone)));
+      root.style.setProperty("--cover", cover);
+      root.style.setProperty("--shine", shine);
+      const before = shown;
+      shown = cover;
+      if (progress < inside.reset) { begin = null; waited = 0; }
+      // 뒤쪽 장면에서 거꾸로 올라오면 이미 분해된 모습으로 시작합니다.
+      else if (begin === null && progress >= inside.play) begin = progress > fade ? -1e6 : performance.now();
+      if (cover > 0 && !frame && (begin !== null || before <= 0 || last < 0)) frame = requestAnimationFrame(render);
+    }
+    function resize(width, height) {
+      const next = width / height < .95 ? inside.mo : inside.pc;
+      if (next !== set) {
+        const resume = started;
+        set = next; list = []; queue = []; started = false;
+        if (resume) start();
+      }
+      const density = Math.min(devicePixelRatio || 1, 2);
+      canvas.width = Math.round(width * density);
+      canvas.height = Math.round(height * density);
+      last = -1;
+      const scale = Math.max(width / set.width, height / set.height);
+      const labelX = width * .715;
+      marks.setAttribute("viewBox", `0 0 ${width} ${height}`);
+      marks.innerHTML = set.marks.map(([x, y], index) => {
+        const markX = (width - set.width * scale) / 2 + set.width * scale * x;
+        const markY = (height - set.height * scale) / 2 + set.height * scale * y;
+        const row = height * set.rows[index];
+        const part = parts[index];
+        if (set === inside.mo) {
+          Object.assign(part.style, { top: `${row}px`, left: "" });
+          return `<g><circle class="eco-ring" cx="${markX}" cy="${markY}" r="14"/><text x="${markX}" y="${markY}">${index + 1}</text></g>`;
+        }
+        Object.assign(part.style, { top: `${row - 15}px`, left: `${labelX + 14}px` });
+        const drop = row - markY;
+        const line = Math.abs(drop) < 24 ? `M${markX + 17} ${markY}L${labelX} ${row}`
+          : `M${markX + 7} ${markY + Math.sign(drop) * 15.5}L${markX + Math.abs(drop) * .45} ${row}H${labelX}`;
+        return `<g><path class="eco-line" pathLength="1" d="${line}"/><circle class="eco-halo" cx="${markX}" cy="${markY}" r="24"/><circle class="eco-ring" cx="${markX}" cy="${markY}" r="17"/><path d="M${markX - 6} ${markY}h12M${markX} ${markY - 6}v12"/></g>`;
+      }).join("");
+      render(performance.now());
+    }
+    return { move, resize, root };
+  }
+
   // 빗줄기와 눈보라. 스크롤과 상관없이 실시간으로 그립니다.
   function createWeather(canvas) {
     const context = canvas.getContext("2d");
@@ -451,6 +578,15 @@
     const firstStorm = scenes.findIndex(scene => scene.classList.contains("eco-storm"));
     const weather = createWeather(root.querySelector(".eco-weather"));
     const frames = createSequence(canvas, () => schedule());
+    const layers = createInside(root.querySelector(".eco-inside"));
+    const upright = window.matchMedia("(max-aspect-ratio: 19/20)");
+    const source = (image) => new URL(upright.matches && image.dataset.srcMo || image.dataset.src, assetBase).href;
+    const models = [...root.querySelectorAll(".eco-models img")];
+    const kinds = [...root.querySelectorAll(".eco-kinds button")];
+    kinds.forEach((kind, index) => kind.addEventListener("click", () => {
+      kinds.forEach((other, at) => other.setAttribute("aria-pressed", at === index));
+      models.forEach((model, at) => model.classList.toggle("eco-on", at === index));
+    }));
     root.style.setProperty("--eco-top", `${offset}px`);
 
     function load(index, lazy = false) {
@@ -458,7 +594,7 @@
         if (!lazy && !worldFailed && image.closest(".eco-visual")) continue;
         if (image.hasAttribute("src")) continue;
         if (lazy) image.loading = "lazy";
-        image.src = new URL(image.dataset.src, assetBase).href;
+        image.src = source(image);
       }
     }
 
@@ -523,6 +659,7 @@
       stage.style.setProperty("--rise", `${span * 1.5 * rise ** 1.6}px`);
       canvas.parentElement.classList.toggle("eco-rising", rise < 1);
       moveSequence(progress);
+      layers.move(progress);
     }
 
     function moveSequence(progress) {
@@ -556,7 +693,7 @@
     function point(view) {
       const index = active - firstStorm;
       const scene = scenes[active];
-      const shown = index >= 0 ? Number(scene.style.getPropertyValue("--copy")) || 0 : 0;
+      const shown = index >= 0 && index < storm.stops.length ? Number(scene.style.getPropertyValue("--copy")) || 0 : 0;
       // 떠날 때는 제목보다 먼저 사라져, 화면 밖으로 나가는 표시가 제목 위를 지나지 않게 합니다.
       const leaving = ride.leg && ride.leg.to !== index + 1;
       callout.style.opacity = leaving ? smooth(ramp(shown, .72, 1)) : smooth(ramp(shown, .15, .55));
@@ -593,6 +730,8 @@
     function blow(now) {
       stormFrame = 0;
       if (!seen || story <= storm.from || !root.classList.contains("eco-continuous")) { weather.clear(); callout.style.opacity = 0; return; }
+      // 라인업에 도착하면 가려진 악천후 화면은 그리지 않습니다.
+      if (ride.at > storm.stops.length && !ride.leg) { weather.clear(); callout.style.opacity = 0; return; }
       const view = track(stormTrack, story);
       const rested = ride.leg ? -1 : ride.at - 1;
       const since = Math.max(0, now - ride.since);
@@ -639,7 +778,7 @@
         if (now - ride.since >= (forward ? lag > 1 ? 250 : auto.dwell : 0)) {
           const to = ride.at + Math.sign(ride.goal - ride.at);
           // 인터넷이 느려 프레임이 덜 왔으면 최대 2초까지 기다렸다가 출발합니다.
-          const span = [0, ...storm.stops.map(stop => stop[1])];
+          const span = [0, ...storm.stops.map(stop => stop[1]), 1];
           ride.held ??= now;
           if (forward && now - ride.held < 2000 && !frames.stormReady(span[ride.at], span[to])) { schedule(); return ride.value ?? stops[ride.at]; }
           ride.held = null;
@@ -710,6 +849,7 @@
       });
       counter.textContent = `${String(active + 1).padStart(2, "0")} / ${String(scenes.length).padStart(2, "0")}`;
       const final = active === scenes.length - 1;
+      stage.classList.toggle("eco-bright", final);
       nextLabel.textContent = final ? "다음 콘텐츠" : active === 0 ? "스크롤로 보기" : "다음 장면";
       next.setAttribute("aria-label", final ? "Hero 다음 콘텐츠로 이동" : "다음 장면");
     }
@@ -747,7 +887,7 @@
         visible.add(index);
         scene.setAttribute("data-visible", "");
       }
-      scene.style.opacity = opacity;
+      scene.style.opacity = scene === layers.root ? 1 : opacity;
       scene.style.zIndex = layer;
       scene.style.setProperty("--zoom", zoom);
       scene.style.setProperty("--camera-x", `${focusX}%`);
@@ -763,6 +903,7 @@
     }
 
     function layout() {
+      for (const model of models) if (model.hasAttribute("src") && model.src !== source(model)) model.src = source(model);
       const animated = !preference.matches && !shortWindow.matches && "inert" in HTMLElement.prototype;
       root.classList.toggle("eco-animated", animated);
       if (!animated) {
@@ -787,6 +928,7 @@
       if (stage.clientHeight) {
         frames.resize(stage.clientWidth, stage.clientHeight);
         weather.resize(stage.clientWidth, stage.clientHeight);
+        layers.resize(stage.clientWidth, stage.clientHeight);
       }
       update();
     }

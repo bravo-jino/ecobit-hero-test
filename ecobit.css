@@ -8,11 +8,11 @@
 /* 새 문구에만 쓰는 글자 보충 */
 @font-face {
   font-family: "ECOBIT Text";
-  src: url("./assets/fonts/ecobit-text-extra.woff") format("woff");
+  src: url("./assets/fonts/ecobit-text-extra.woff?v=12") format("woff");
   font-style: normal;
   font-weight: 100 900;
   font-display: swap;
-  unicode-range: U+AC15, U+ACBD, U+ACC4, U+ACE7, U+AE09, U+B215, U+B2E8, U+B36E, U+B4E0, U+B4E4, U+B514, U+B728, U+B72C, U+B7F4, U+B808, U+B8E8, U+B978, U+B9B0, U+B9CC, U+B9FA, U+BB3B, U+BC29, U+BCBC, U+BCC4, U+BD07, U+BE57, U+C18D, U+C2DD, U+C555, U+C67C, U+C6B8, U+CABD, U+CC28, U+CE68, U+CF20, U+D30C, U+D310, U+D48D, U+D50C, U+D750, U+D78C;
+  unicode-range: U+AC15, U+ACBD, U+ACC4, U+ACE7, U+AD6C, U+AE09, U+B215, U+B2E8, U+B36E, U+B450, U+B465, U+B4E0, U+B4E4, U+B514, U+B728, U+B72C, U+B780, U+B7F4, U+B808, U+B860, U+B8E8, U+B978, U+B9B0, U+B9CC, U+B9CE, U+B9FA, U+BB3B, U+BC29, U+BCA0, U+BCBC, U+BCC4, U+BCF8, U+BD07, U+BE57, U+C18D, U+C258, U+C2DD, U+C555, U+C67C, U+C6B8, U+C824, U+CABD, U+CC28, U+CCB4, U+CE68, U+CF20, U+D14C, U+D2B8, U+D30C, U+D310, U+D48D, U+D504, U+D50C, U+D750, U+D770, U+D78C;
 }
 .eco, .eco *, .eco *::before, .eco *::after { box-sizing: border-box; }
 .eco {
@@ -492,7 +492,7 @@
   .eco-cms > * { width: min(100%, 325px, calc(var(--view) * .39)); }
   .eco .eco-cms-copy { margin-top: 9px; }
   .eco-operations .eco-copy { padding-bottom: 72px; }
-  .eco .eco-chapters button { width: clamp(11px, 3.5vw, 21px); }
+  .eco .eco-chapters button { width: clamp(8px, 2.95vw, 19px); }
   .eco-next-label { white-space: nowrap; }
 }
 @media (max-width: 365px) { .eco-next-label { display: none; } }
@@ -591,10 +591,85 @@
 .eco-callout-halo { stroke-width: 1; opacity: .75; animation: eco-halo 2.4s ease-out infinite; }
 .eco-callout-mark path { stroke-width: 1.25; }
 @keyframes eco-halo { 0% { transform: scale(.72); opacity: .9; } 70%, 100% { transform: scale(1.18); opacity: 0; } }
-.eco .eco-storm .eco-tag { color: #7fb0ff; font-size: 17px; letter-spacing: 0; }
-@media (max-width: 700px) { .eco .eco-storm .eco-tag { font-size: 14px; } }
+.eco :is(.eco-storm, .eco-inside, .eco-lineup) .eco-tag { color: #7fb0ff; font-size: 17px; letter-spacing: 0; }
+@media (max-width: 700px) { .eco :is(.eco-storm, .eco-inside, .eco-lineup) .eco-tag { font-size: 14px; } }
 /* 세로 태블릿: 제품이 가운데에 오므로 악천후 장면의 문구를 아래로 내린다. */
 @media (min-width: 701px) and (max-aspect-ratio: 19/20) {
-  .eco-animated .eco-storm .eco-copy { align-self: end; position: relative; z-index: 1; padding-bottom: 128px; }
+  .eco-animated :is(.eco-storm, .eco-inside, .eco-lineup) .eco-copy { align-self: end; position: relative; z-index: 1; padding-bottom: 128px; }
   .eco-animated .eco-storm::after { content: ""; position: absolute; inset: 50% 0 0; background: linear-gradient(0deg, #061016e6 30%, transparent); z-index: 0; }
+}
+
+/* 세로 태블릿: 2번 문구를 버스 지붕 위로 올린다 */
+@media (min-width: 701px) and (max-aspect-ratio: 19/20) { .eco-animated .eco-scene:nth-of-type(2) .eco-copy { translate: 0 -17vh; } }
+
+/* ── 10번: 분해 장면 ── */
+.eco-inside { background: #04070d; }
+.eco-inside .eco-visual img { object-position: 50% 50%; }
+.eco-layers { display: none; }
+.eco .eco-parts { margin: 0; padding: 0 var(--edge) 90px; list-style: none; display: grid; gap: 14px; width: min(100%, 1460px); margin-inline: auto; }
+.eco-parts li { display: grid; grid-template-columns: 30px auto; column-gap: 12px; align-items: center; margin: 0; }
+.eco-parts span { grid-column: 2; color: #7fb0ff; font-size: 13px; font-weight: 500; line-height: 1.4; }
+.eco-parts b { grid-column: 2; margin-top: 2px; font-size: 20px; font-weight: 610; line-height: 1.3; letter-spacing: -.03em; white-space: nowrap; }
+.eco-parts i { grid-row: 1 / 3; display: grid; place-items: center; width: 28px; height: 28px; border: 1.5px solid #fff; border-radius: 50%; font: 600 13px/1 var(--eco-type); }
+.eco-continuous .eco-layers { display: block; position: absolute; inset: 0; background: radial-gradient(ellipse 75% 95% at 66% 48%, #071d3a, #04070d); opacity: var(--cover, 0); z-index: -1; }
+.eco-layers canvas, .eco-layers svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; opacity: var(--shine, 0); }
+.eco-layers svg { fill: none; stroke: #fff; filter: drop-shadow(0 1px 3px #0610169c); }
+.eco-layers g { opacity: 0; transition: opacity .3s; }
+.eco-layers g.eco-on { opacity: 1; }
+.eco-line { stroke-width: 1.25; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .5s .1s ease-out; }
+.eco-on .eco-line { stroke-dashoffset: 0; }
+.eco-ring { stroke-width: 3; fill: #06101652; }
+.eco-halo { stroke-width: 1; opacity: .7; }
+.eco-layers text { fill: #fff; stroke: none; font: 600 13px var(--eco-type); text-anchor: middle; dominant-baseline: central; }
+.eco-continuous .eco-inside .eco-copy { opacity: calc(var(--copy, 1) * var(--shine, 1)); transition: none; }
+.eco-continuous .eco-inside .eco-copy > * { transition: opacity .4s; }
+.eco-continuous .eco-inside.eco-open .eco-copy > * { opacity: 0; }
+.eco-animated .eco-parts { position: absolute; inset: 0; display: block; width: auto; padding: 0; opacity: var(--shine, 1); pointer-events: none; }
+.eco-animated .eco-parts li { position: absolute; display: block; opacity: 0; transform: translateY(8px); transition: opacity .4s .3s, transform .4s .3s; }
+.eco-animated .eco-parts li.eco-on { opacity: 1; transform: none; }
+.eco-animated .eco-parts i { display: none; }
+.eco-animated .eco-parts span { display: block; font-size: 17px; }
+.eco-animated .eco-parts b { display: block; margin-top: 5px; font-size: clamp(24px, 2.1vw, 32px); }
+.eco-animated:not(.eco-continuous) .eco-parts { display: none; }
+@media (max-aspect-ratio: 19/20) {
+  .eco-continuous .eco-layers::after { content: ""; position: absolute; inset: 45% 0 0; background: linear-gradient(#04070d00, #04070dd9 45%, #04070d); }
+  .eco-animated .eco-parts li { left: var(--edge); display: grid; }
+  .eco-animated .eco-parts i { display: grid; }
+  .eco-animated .eco-parts span { font-size: 13px; }
+  .eco-animated .eco-parts b { margin-top: 2px; font-size: 20px; }
+}
+
+/* 동작 줄이기: 닫힌 제품 옆이나 아래에 제목과 부품 이름을 나란히 둔다 */
+.eco:not(.eco-animated) .eco-inside { align-content: center; }
+.eco:not(.eco-animated) .eco-inside .eco-copy { padding-bottom: 30px; }
+@media (max-aspect-ratio: 19/20) { .eco:not(.eco-animated) .eco-inside { align-content: end; } }
+
+/* ── 15번: 라인업 ── */
+.eco-lineup, .eco-continuous .eco-lineup { background: #e4eaf4; color: #101828; }
+.eco-models { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+.eco-models img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 50% 30%; opacity: 0; transition: opacity .5s; }
+.eco-models img.eco-on { opacity: 1; }
+.eco .eco-lineup .eco-tag { color: #1c5fd0; }
+.eco-kinds { width: min(36vw, 460px); margin-top: 32px; border-bottom: 1px solid #10182826; }
+.eco .eco-kinds button { appearance: none; display: block; width: 100%; margin: 0; padding: 17px 0; border: 0; border-top: 1px solid #10182826; border-radius: 0; background: none; text-align: left; font: 610 20px/1.4 var(--eco-type); letter-spacing: -.025em; color: #566173; cursor: pointer; }
+.eco .eco-kinds button:hover, .eco .eco-kinds button[aria-pressed=true] { color: #101828; }
+.eco-kinds span { display: block; max-height: 0; overflow: hidden; font-weight: 420; font-size: 15px; line-height: 1.6; color: #414c5e; transition: max-height .35s, margin .35s; }
+.eco-kinds [aria-pressed=true] span { max-height: 60px; margin-top: 5px; }
+.eco .eco-lineup .eco-cta { border-color: #101828; background: #101828; color: #fff; }
+.eco .eco-lineup .eco-cta:hover { background: #1c5fd0; border-color: #1c5fd0; color: #fff; }
+.eco-lineup :focus-visible { outline-color: #2f7bff; }
+.eco-bright .eco-bottom, .eco-bright .eco-bottom :is(.eco-next, .eco-index) { color: #101828; }
+.eco-bright .eco-arrow { border-color: #10182859; }
+.eco-bright .eco-chapters button::before { background: #10182840; }
+.eco-bright .eco-chapters button:is(:hover, [aria-current])::before { background: #1c5fd0; }
+@media (max-height: 760px) and (min-aspect-ratio: 19/20) { .eco-kinds { margin-top: 20px; } .eco .eco-kinds button { padding: 11px 0; font-size: 18px; } .eco-lineup .eco-cta { margin-top: 18px; } }
+@media (max-aspect-ratio: 19/20) {
+  .eco-lineup { align-items: end; }
+  .eco-models::after { content: ""; position: absolute; inset: auto 0 0; height: 310px; background: linear-gradient(0deg, #e6ebf5 86%, #e6ebf500); }
+  .eco-kinds { position: relative; display: flex; gap: 8px; width: auto; max-width: 560px; margin-top: 14px; padding-bottom: 40px; border: 0; }
+  .eco .eco-kinds button { flex: 1; min-height: 44px; padding: 10px 4px; border: 1px solid #1018282e; border-radius: 99px; background: #ffffff8c; font-size: 15px; text-align: center; }
+  .eco .eco-kinds button[aria-pressed=true] { border-color: #101828; background: #101828; color: #fff; }
+  .eco-kinds span, .eco-kinds [aria-pressed=true] span { position: absolute; inset: auto 0 6px; max-height: none; margin: 0; text-align: left; font-size: 14px; opacity: 0; pointer-events: none; transition: none; }
+  .eco-kinds [aria-pressed=true] span { opacity: 1; }
+  .eco-lineup .eco-cta { margin-top: 6px; }
 }
