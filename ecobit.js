@@ -582,11 +582,17 @@
     const upright = window.matchMedia("(max-aspect-ratio: 19/20)");
     const source = (image) => new URL(upright.matches && image.dataset.srcMo || image.dataset.src, assetBase).href;
     const models = [...root.querySelectorAll(".eco-models img")];
-    const kinds = [...root.querySelectorAll(".eco-kinds button")];
-    kinds.forEach((kind, index) => kind.addEventListener("click", () => {
-      kinds.forEach((other, at) => other.setAttribute("aria-pressed", at === index));
-      models.forEach((model, at) => model.classList.toggle("eco-on", at === index));
-    }));
+    const notes = [...root.querySelectorAll(".eco-notes p")];
+    // 설치 방식(폴형·쉘터형)과 단수(1단·2단)를 따로 고른다. 그림과 설명은 폴 1·2단, 쉘터 1·2단 순서.
+    const picks = [...root.querySelectorAll(".eco-pick")].map((group) => [...group.children]);
+    const picked = [0, 0];
+    picks.forEach((buttons, axis) => buttons.forEach((button, index) => button.addEventListener("click", () => {
+      picked[axis] = index;
+      buttons.forEach((other, at) => other.setAttribute("aria-pressed", at === index));
+      const chosen = picked[0] * 2 + picked[1];
+      models.forEach((model, at) => model.classList.toggle("eco-on", at === chosen));
+      notes.forEach((note, at) => { note.hidden = at !== chosen; });
+    })));
     root.style.setProperty("--eco-top", `${offset}px`);
 
     function load(index, lazy = false) {
