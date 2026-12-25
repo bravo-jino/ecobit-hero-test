@@ -8,11 +8,11 @@
 /* 새 문구에만 쓰는 글자 보충 */
 @font-face {
   font-family: "ECOBIT Text";
-  src: url("./assets/fonts/ecobit-text-extra.woff?v=14") format("woff");
+  src: url("./assets/fonts/ecobit-text-extra.woff?v=15") format("woff");
   font-style: normal;
   font-weight: 100 900;
   font-display: swap;
-  unicode-range: U+AC15, U+ACBD, U+ACC4, U+ACE7, U+AD6C, U+AE09, U+B215, U+B2E8, U+B36E, U+B450, U+B465, U+B4E0, U+B4E4, U+B514, U+B728, U+B72C, U+B780, U+B7F4, U+B808, U+B860, U+B8E8, U+B978, U+B9B0, U+B9CC, U+B9CE, U+B9FA, U+BB3B, U+BC29, U+BCA0, U+BCBC, U+BCC4, U+BCF8, U+BD07, U+BE57, U+C18D, U+C258, U+C2DD, U+C555, U+C67C, U+C6B8, U+C824, U+CABD, U+CC28, U+CCB4, U+CE68, U+CF20, U+D14C, U+D2B8, U+D30C, U+D310, U+D48D, U+D504, U+D50C, U+D750, U+D770, U+D78C;
+  unicode-range: U+AC15, U+ACBD, U+ACC4, U+ACE7, U+AD6C, U+AE09, U+AED8, U+B215, U+B2E8, U+B36E, U+B450, U+B465, U+B4E0, U+B4E4, U+B514, U+B728, U+B72C, U+B780, U+B7F4, U+B808, U+B860, U+B8E8, U+B978, U+B9B0, U+B9CC, U+B9CE, U+B9FA, U+BA48, U+BB3B, U+BC29, U+BCA0, U+BCBC, U+BCC4, U+BCF8, U+BD07, U+BE57, U+C0DD, U+C18D, U+C258, U+C2DD, U+C555, U+C67C, U+C6B8, U+C6C0, U+C784, U+C824, U+C9C1, U+CABD, U+CC28, U+CCB4, U+CD94, U+CE68, U+CF20, U+D14C, U+D2B8, U+D30C, U+D310, U+D48D, U+D504, U+D50C, U+D750, U+D770, U+D78C;
 }
 .eco, .eco *, .eco *::before, .eco *::after { box-sizing: border-box; }
 .eco {
@@ -460,7 +460,7 @@
   .eco { --edge: clamp(18px, 6vw, 38px); }
   .eco-top { top: 16px; }
   .eco-scene { align-items: end; min-height: min(var(--view), 760px); }
-  .eco-copy { padding-top: 90px; padding-bottom: 87px; }
+  .eco-copy { padding-top: 90px; padding-bottom: 98px; }
   .eco .eco-tag { margin-bottom: 12px; font-size: 12px; }
   .eco h1 { font-size: clamp(39px, 10.1vw, 64px); }
   .eco h2 { font-size: clamp(28px, 7.8vw, 45px); }
@@ -491,8 +491,12 @@
   .eco-cms { height: 43%; }
   .eco-cms > * { width: min(100%, 325px, calc(var(--view) * .39)); }
   .eco .eco-cms-copy { margin-top: 9px; }
-  .eco-operations .eco-copy { padding-bottom: 72px; }
-  .eco .eco-chapters button { width: clamp(8px, 2.95vw, 19px); }
+  .eco-operations .eco-copy { padding-bottom: 98px; }
+  /* 장면 바로가기는 화면 너비를 모두 써서 한 칸이 24px 안팎이 되게 한다 */
+  .eco-bottom { flex-wrap: wrap; gap: 0; }
+  .eco-chapters { order: -1; flex: 0 0 calc(100% + 2 * var(--edge)); margin-inline: calc(-1 * var(--edge)); }
+  .eco .eco-chapters button { flex: 1 1 0; width: auto; min-height: 28px; }
+  .eco-index { position: absolute; right: var(--edge); bottom: 0; margin: 0; line-height: 44px; }
   .eco-next-label { white-space: nowrap; }
 }
 @media (max-width: 365px) { .eco-next-label { display: none; } }
@@ -519,9 +523,12 @@
 .eco-reel { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; z-index: 2; }
 .eco-seq-shade {
   position: absolute; inset: 0; z-index: 3; opacity: calc(var(--seq, 0) * (1 - var(--cleared, 0)));
-  background: linear-gradient(90deg, #061016d0, #06101690 28%, #0610161c 48%, transparent 58%),
-              linear-gradient(0deg, #061016b0, transparent 22%);
+  background: linear-gradient(0deg, #061016b0, transparent 22%);
 }
+.eco-seq-shade::before, .eco-seq-shade::after { content: ""; position: absolute; inset: 0; }
+.eco-seq-shade::before { background: linear-gradient(90deg, #061016d0, #06101690 28%, #0610161c 48%, transparent 58%); opacity: calc(1 - var(--noon, 0)); }
+/* 9번: 한낮 쪽이 어두워 보이지 않게 글자 뒤만 가린다 */
+.eco-seq-shade::after { background: radial-gradient(ellipse 40% 46% at 17% 53%, #061016b0, #06101698 34%, #06101658 60%, #0610161a 82%, transparent); opacity: var(--noon, 0); }
 /* 6→7번: 해(--sun-x, --sun-y)에서부터 3D 장면이 퍼져 나온다 */
 .eco-weather { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
 .eco-rising .eco-seq {
@@ -568,6 +575,7 @@
 .eco-real > noscript { display: none; }
 @media (max-width: 700px) {
   .eco-seq-shade { background: linear-gradient(0deg, #061016f2 8%, #061016d0 30%, #06101640 46%, transparent 58%); }
+  .eco-seq-shade::before, .eco-seq-shade::after { display: none; }
   .eco-split-noon, .eco-split-night { top: 7.7%; }
   .eco-split::before { bottom: 38%; }
   .eco-split-grip { bottom: 41%; }
@@ -651,7 +659,7 @@
 .eco-models { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
 .eco-models img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 50% 30%; opacity: 0; transition: opacity .5s; }
 .eco-models img.eco-on { opacity: 1; }
-.eco .eco-lineup .eco-tag { color: #1c5fd0; }
+.eco .eco-lineup .eco-tag { color: #1753ba; }
 .eco-kinds { display: grid; gap: 10px; width: min(34vw, 400px); margin-top: 32px; }
 .eco-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 99px; background: #10182812; }
 .eco .eco-pick button { appearance: none; min-height: 48px; margin: 0; padding: 0 12px; border: 0; border-radius: 99px; background: none; font: 610 18px/1.4 var(--eco-type); letter-spacing: -.025em; color: #4a5567; cursor: pointer; transition: background .25s, color .25s; }
@@ -680,3 +688,43 @@
   .eco-lineup .eco-cta { margin-top: 6px; }
 }
 @media (max-aspect-ratio: 19/20) and (max-height: 700px) { .eco-models img { translate: 0 -8px; } }
+
+
+/* ── 문의 버튼, 건너뛰기, 움직임 멈추기 ── */
+.eco .eco-answer { margin: 14px 0 0; font-size: clamp(20px, 2.05vw, 32px); font-weight: 610; line-height: 1.42; letter-spacing: -.032em; }
+.eco .eco-answer + .eco-description { margin-top: 12px; }
+.eco-top { gap: 8px; }
+.eco-inquiry { visibility: hidden; opacity: 0; border: 1px solid var(--mint); border-radius: 99px; padding: 8px 15px; background: var(--mint); color: #0b241a; font-size: 12px; font-weight: 640; text-decoration: none; pointer-events: auto; transition: opacity .3s, visibility .3s; }
+.eco-inquiry:hover { background: #e8fff1; color: #0b241a; }
+.eco-animated .eco-offer .eco-inquiry { visibility: visible; opacity: 1; }
+.eco-stage:not(.eco-offer) .eco-inquiry { position: absolute; }
+.eco-animated .eco-bright .eco-skip { display: none; }
+.eco .eco-still { display: none; align-items: center; gap: 7px; min-height: 36px; margin: 0; padding: 8px 13px; border: 1px solid #ecfff344; border-radius: 99px; background: #0c171bcf; color: var(--white); font: inherit; font-size: 12px; cursor: pointer; pointer-events: auto; }
+.eco-continuous .eco-stormy .eco-still { display: inline-flex; }
+.eco-still-off, .eco-paused .eco-still-on { display: none; }
+.eco-paused .eco-still-off { display: inline; }
+.eco-paused .eco-callout-halo { animation: none; }
+.eco-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+.eco-actions .eco-cta { margin-top: 0; }
+.eco .eco-lineup .eco-cta-line { background: transparent; color: #101828; }
+#eco-lineup:focus { outline: none; }
+@media (max-height: 760px) and (min-aspect-ratio: 19/20) { .eco-actions { margin-top: 18px; } .eco-lineup .eco-actions .eco-cta { margin-top: 0; } }
+@media (max-width: 700px) {
+  .eco .eco-answer { margin-top: 10px; font-size: clamp(17px, 5vw, 26px); }
+  .eco .eco-still { justify-content: center; width: 36px; padding: 0; }
+  .eco-still span { display: none; }
+  .eco-cta { gap: 14px; }
+}
+@media (max-aspect-ratio: 19/20) { .eco-actions { gap: 8px; margin-top: 6px; } .eco-lineup .eco-actions .eco-cta { margin-top: 0; } }
+/* 세로 태블릿: 8·9번 문구가 제품과 겹치지 않게 아래로 내린다 */
+@media (min-width: 701px) and (max-aspect-ratio: 19/20) {
+  .eco-animated :is(.eco-field, .eco-display) .eco-copy { align-self: end; padding-bottom: 128px; }
+  .eco-seq-shade { background: linear-gradient(0deg, #061016d8 10%, #06101690 26%, transparent 46%); }
+  .eco-seq-shade::after { display: none; }
+  .eco-split::before { bottom: 30%; }
+  .eco-split-grip { bottom: 32%; }
+}
+/* 작은 휴대폰: 8번 문구 묶음을 줄여 설치 사진과 떨어뜨린다 */
+@media (max-width: 700px) and (max-height: 700px) { .eco-bi { width: 135px; } .eco .eco-field .eco-tag { margin-bottom: 4px; } }
+/* 눈 내리는 밝은 배경에서도 작은 영문이 읽히게 조금 밝힌다 */
+.eco .eco-storm .eco-tag { color: #9cc3ff; }
