@@ -6,9 +6,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="정류장의 기다림에서 태양광 버스정보안내기 ECOBIT까지.">
   <title>ECOBIT | 버스는 언제 올까요?</title>
-  <link rel="stylesheet" href="ecobit.css?v=13">
+  <link rel="stylesheet" href="ecobit.css?v=14">
   <style>html,body{margin:0;background:#091418} .poc-footer{background:#101f22;color:#d8e9e1;padding:38px clamp(24px,7vw,116px);font:14px "ECOBIT Text",system-ui,sans-serif;display:flex;align-items:center;justify-content:space-between;gap:16px} .poc-footer a{color:#c4e4d1}</style>
-  <script defer src="ecobit.js?v=13"></script>
+  <script defer src="ecobit.js?v=14"></script>
 </head>
 <body>
 <main>
@@ -20,6 +20,7 @@
       <span class="eco-dawn"></span>
       <span class="eco-sunlight"></span>
       <canvas class="eco-seq"></canvas>
+      <canvas class="eco-reel"></canvas>
       <canvas class="eco-weather"></canvas>
       <span class="eco-seq-shade"></span>
     </div>
@@ -107,7 +108,7 @@
       </article>
       <article class="eco-scene eco-inside" aria-labelledby="eco-inside">
         <div class="eco-visual"><img data-src="seq/pc/x_000.webp?v=1" data-src-mo="seq/mo/x_000.webp?v=1" alt="파란 옆면과 흰 테두리의 ECOBIT 전자종이 안내기" decoding="async"><noscript><img src="seq/pc/x_000.webp?v=1" loading="lazy" data-src-mo="seq/mo/x_000.webp?v=1" alt="파란 옆면과 흰 테두리의 ECOBIT 전자종이 안내기" decoding="async"></noscript></div>
-        <div class="eco-layers" aria-hidden="true"><canvas></canvas><svg></svg></div>
+        <div class="eco-layers" aria-hidden="true"><svg></svg></div>
         <div class="eco-copy">
           <p class="eco-tag" lang="en">Inside ECOBIT</p>
           <h2 id="eco-inside">화면 하나를 이루는 세 가지</h2>

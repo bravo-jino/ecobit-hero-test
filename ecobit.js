@@ -18,8 +18,8 @@
     { enter: 0.576, settle: 0.642, rest: 0.649, hold: .60, from: [1.10, 87, 36], to: [1.46, 93, 39] },
     { enter: 0.682, settle: 0.746, rest: 0.751, hold: .70, from: [1.43, 68, 38], to: [1.01, 59, 30] },
     { enter: 0.795, settle: 0.863, rest: 0.907, hold: .75, from: [0.72, 50, 50], to: [1.11, 50, 50] },
-    { enter: 0.950, settle: 1.020, rest: 1.030, hold: 1.20, from: [1.00, 50, 50], to: [1.00, 50, 50] },
-    { enter: 1.078, settle: 1.147, rest: 1.208, hold: .65, from: [1.10, 50, 50], to: [1.00, 50, 50] },
+    { enter: 0.909, settle: 0.946, rest: 1.030, from: [1.00, 50, 50], to: [1.00, 50, 50] },
+    { enter: 1.103, settle: 1.181, rest: 1.208, from: [1.10, 50, 50], to: [1.00, 50, 50] },
     { enter: 1.270, settle: 1.368, rest: 1.38, from: [1.04, 50, 50], to: [1.00, 50, 50] },
     { enter: 1.415, settle: 1.488, rest: 1.50, from: [1.04, 50, 50], to: [1.00, 50, 50] },
     { enter: 1.535, settle: 1.608, rest: 1.62, from: [1.04, 50, 50], to: [1.00, 50, 50] },
@@ -27,12 +27,12 @@
   ];
   const storyEnd = 1.76;
   // start를 넘으면 숫자가 올라가기 시작하고, 제목이 사라진 reset 아래로 되돌아가면 다시 준비합니다.
-  const countUp = { start: 1.126, reset: 1.108, duration: 1500, to: 35 };
+  const countUp = { start: 1.146, reset: 1.120, duration: 1500, to: 35 };
   const motionDistance = 7.75;
-  // 악천후 장면: 스크롤이 임계점을 넘으면 카메라가 스스로 다음 제품 부위까지 이동하고, 도착하면 멈춥니다.
-  // lead: 35일 장면이 끝나고 첫 이동이 시작되기까지, length: 장면마다 머무는 스크롤 길이, back: 되돌아갈 때의 여유(화면 높이의 배수)
+  // 분해 장면부터 라인업까지: 스크롤이 임계점을 넘으면 카메라가 스스로 다음 장면까지 이동하고, 도착하면 멈춥니다.
+  // lead: 낮·밤 장면이 끝나고 첫 이동이 시작되기까지, length: 장면마다 머무는 스크롤 길이, back: 되돌아갈 때의 여유(화면 높이의 배수)
   // travel: 이동 시간, dwell: 빠르게 넘겨도 제목을 읽을 수 있게 머무는 최소 시간(ms)
-  const auto = { first: 11, lead: .12, length: .75, back: .10, travel: [2600, 2300, 2300, 1500], dwell: 900 };
+  const auto = { first: 9, lead: .12, length: .75, back: .10, travel: [2850, 3000, 2600, 2300, 2300, 1500], dwell: 900 };
   let cumulativeHold = 0;
   const holdBands = shots.slice(0, auto.first).map(({ rest, hold }) => {
     const start = rest * motionDistance + cumulativeHold;
@@ -101,13 +101,15 @@
   };
   // [스토리 진행률, 연속 프레임 진행률]. 제품이 안 보이는 회전 구간은 짧게 지나갑니다.
   const dayTrack = [[0.59, 0], [0.649, .02], [0.682, .10], [0.722, .36], [0.751, .5], [0.795, .54], [0.872, 1]];
-  const nightTrack = [[1.082, 0], [1.155, 1]];
-  const splitTrack = [[0.868, 1], [0.907, 0], [0.916, 0], [0.952, -1]];
-  // 분해 장면: 밤 화면이 어두워진 뒤 제품이 나타나고(enter), 도착하면 저절로 분해됩니다. 떠날 때는 다시 어두워지며 밤 화면으로 돌아갑니다(leave).
-  // 실제 조립 순서로 벌어진 뒤(split) 잠깐 멈추고, 전자종이가 뒤에서 앞으로 나옵니다. 시간은 ms.
+  // 밤 근접에서 밤 전경으로 바뀌는 순간은 이어지는 장면(reel)에 가려져 보이지 않습니다.
+  const nightTrack = [[1.10, 0], [1.11, 1]];
+  const splitTrack = [[0.868, 1], [0.907, 0], [0.908, 0], [0.924, -1]];
+  // 분해 장면: 밤 화면에서 카메라가 제품을 돌아 들어가며 부품이 벌어지고(enter), 다시 닫히며 물러나 밤 전경이 됩니다(leave).
+  // reel 은 세 묶음을 이은 한 필름입니다. e: 밤 근접 → 벌어진 모습, x(40~100): 전자종이가 앞으로 나옴, l: 닫히며 물러남.
+  // enter·leave 는 스토리 진행률, x 는 도착한 뒤 시간(ms)으로 재생합니다.
   const inside = {
-    load: .62, enter: [.952, .978, .974, 1.004], leave: [1.036, 1.064, 1.060, 1.090], play: 1.008, reset: .962,
-    frames: 101, split: .4, title: 1000, open: 1100, hold: 250, swap: 1650, label: 180,
+    load: .62, enter: [.925, 1.030], leave: [1.034, 1.200], early: 72, from: 40, frames: 101, late: 84,
+    hold: 350, swap: 1650, label: 180, linger: 500, clear: 42,
     slide: [[0, 0], [.4, .85], [.7, .5], [1, 0]],
     pc: { path: "seq/pc/", width: 1920, height: 1080, marks: [[.2777, .3129], [.4182, .5093], [.4735, .7987]], rows: [.17, .47, .75] },
     mo: { path: "seq/mo/", width: 810, height: 1440, marks: [[.2928, .2368], [.4917, .3250], [.5651, .4560]], rows: [.60, .70, .80] },
@@ -173,10 +175,8 @@
         }
       };
       // 성긴 간격부터 받아 빠르게 스크롤해도 가까운 장면이 먼저 보이게 합니다.
-      for (const step of [30, 10, 5, 2, 1]) {
-        add(day, "d", set.day, step);
-        add(night, "n", set.night, step);
-      }
+      add(night, "n", set.night, set.night - 1);
+      for (const step of [30, 10, 5, 2, 1]) add(day, "d", set.day, step);
       pump();
     }
     // 악천후 프레임은 뒤쪽 장면에 가까워졌을 때만 받습니다.
@@ -314,14 +314,23 @@
     return { start, startStorm, stormReady, anchorAt, resize, draw, drawStorm, sunAt, focus: () => set.focus[0] };
   }
 
-  // 분해 장면. 스크롤로 도착하면 정해진 시간 동안 스스로 재생하고, 끝나면 부품 이름을 붙인 채 멈춥니다.
-  function createInside(root) {
-    const canvas = root.querySelector("canvas");
+  // 분해 장면. 자동 이동의 진행률에 따라 필름(reel)을 넘기고, 도착하면 전자종이가 앞으로 나온 뒤 부품 이름을 붙인 채 멈춥니다.
+  function createInside(root, canvas, world) {
     const context = canvas.getContext("2d", { alpha: false });
     const marks = root.querySelector("svg");
     const parts = [...root.querySelectorAll(".eco-parts li")];
     const ready = (image) => image?.complete && image.naturalWidth > 0;
-    let set, list = [], queue = [], running = 0, started = false, begin = null, waited = 0, frame = 0, last = -1, shown = 0;
+    const { early, late, from } = inside;
+    const middle = inside.frames - 1 - from;
+    const total = early + middle + 1 + late;
+    const swapped = inside.hold + inside.swap;
+    const named = swapped + inside.label * (parts.length - 1);
+    let set, list = [], queue = [], running = 0, started = false, frame = 0, last = -1, spot = 0;
+    let story = 0, played = 0, before = 0, speed = 1;
+    const fileOf = (index) => {
+      const [key, number] = index < early ? ["e", index] : index <= early + middle ? ["x", from + index - early] : ["l", index - early - middle - 1];
+      return `${key}_${String(number).padStart(3, "0")}.webp?v=1`;
+    };
     function pump() {
       const images = list;
       while (running < 8 && queue.length) {
@@ -330,12 +339,13 @@
         const done = () => { running -= 1; pump(); };
         image.decoding = "async";
         running += 1;
-        image.onload = () => { done(); if (list === images && shown > 0 && !frame) render(performance.now()); };
+        image.onload = () => { done(); if (list === images && covered() && !frame) render(performance.now()); };
         image.onerror = () => {
           done();
           if (tries < 3) setTimeout(() => { if (list === images) { queue.unshift([index, tries + 1]); pump(); } }, 300 * 2 ** tries);
+          else image.lost = true;
         };
-        image.src = new URL(`${set.path}x_${String(index).padStart(3, "0")}.webp?v=1`, assetBase).href;
+        image.src = new URL(set.path + fileOf(index), assetBase).href;
         images[index] = image;
       }
     }
@@ -343,58 +353,82 @@
       if (started || !set) return;
       started = true;
       const seen = new Set();
-      for (const step of [100, 20, 4, 2, 1]) for (let index = 0; index < inside.frames; index += step) {
-        if (!seen.has(index)) { seen.add(index); queue.push([index, 0]); }
-      }
+      const add = (first, end, step) => {
+        for (let index = first; index < end; index += step) if (!seen.has(index)) { seen.add(index); queue.push([index, 0]); }
+      };
+      // 지나가는 순서대로, 성긴 간격부터 받습니다.
+      add(0, total, 24);
+      for (const step of [6, 2, 1]) add(0, early + middle + 1, step);
+      for (const step of [6, 2, 1]) add(early + middle, total, step);
       pump();
     }
-    const enough = () => { for (let index = 0; index < inside.frames; index += 4) if (!ready(list[index])) return false; return true; };
-    const opened = inside.title + inside.open + inside.hold + inside.swap;
-    function amount(time) {
-      const { split, open, hold, swap } = inside;
-      if (time < open) return split * Math.max(0, time) / open;
-      return Math.min(1, split + (1 - split) * Math.max(0, time - open - hold) / swap);
+    // 이동을 시작해도 될 만큼 프레임이 도착했는지. leaving: 분해 장면을 떠나는 이동
+    function enough(leaving) {
+      const [first, end] = leaving ? [early + middle, total] : [0, early + middle + 1];
+      for (let index = first; index < end; index += 2) if (!ready(list[index]) && !list[index]?.lost) return false;
+      return true;
+    }
+    const covered = () => story > inside.enter[0] && story < inside.leave[1];
+    // 필름에서 지금 보여줄 위치
+    function place() {
+      const peak = early + middle * ramp(played, inside.hold, swapped);
+      if (story < inside.enter[1]) return Math.max(0, ramp(story, ...inside.enter) * (peak + 1) - 1);
+      return Math.min(total - 1, peak + ramp(story, ...inside.leave) * (late + 1));
+    }
+    // 필름 위치마다 [부품이 벌어진 정도, 화면 중심으로 맞춘 정도, 밝은 조명의 정도]. Blender(bridge.py)의 움직임과 같은 식입니다.
+    function pose(index) {
+      if (index < early) {
+        const time = (index + 1) / (early + 1);
+        return [.4 * ramp(time, .48, 1), smooth(time), smooth(ramp(time, .06, .50))];
+      }
+      if (index <= early + middle) return [.4 + .6 * (index - early) / middle, 1, 1];
+      const time = (index - early - middle) / (late + 1);
+      const close = ramp(time, 0, .46);
+      return [1 - (close * .55 + .45 * smooth(close)), 1 - smooth(time), 1 - smooth(ramp(time, .34, .70))];
     }
     function paint(wanted) {
       let index = -1;
-      for (let gap = 0; gap < inside.frames && index < 0; gap += 1) index = [wanted - gap, wanted + gap].find(value => ready(list[value])) ?? -1;
+      for (let gap = 0; gap < total && index < 0; gap += 1) index = [wanted - gap, wanted + gap].find(value => ready(list[value])) ?? -1;
       if (index < 0 || index === last) return;
       last = index;
       const scale = Math.max(canvas.width / set.width, canvas.height / set.height);
       const width = set.width * scale, height = set.height * scale;
+      const [spread, centred] = pose(index);
+      const focus = (set === inside.mo ? sequence.mo : sequence.pc).focus.map(value => mix(value, .5, centred));
       // 좁은 휴대폰에서는 부품이 왼쪽으로 나오는 동안만 그림을 오른쪽으로 밀어 잘리지 않게 합니다.
-      const slide = set === inside.mo ? track(inside.slide, index / (inside.frames - 1)) : 0;
-      context.drawImage(list[index], (canvas.width - width) / 2 * (1 - slide), (canvas.height - height) / 2, width, height);
+      const slide = set === inside.mo ? track(inside.slide, spread) : 0;
+      context.drawImage(list[index], (canvas.width - width) * focus[0] * (1 - slide), (canvas.height - height) * focus[1], width, height);
     }
     function render(now) {
       frame = 0;
-      // 인터넷이 느려 프레임이 덜 왔으면 닫힌 모습으로 최대 2초까지 기다립니다.
-      if (begin !== null && now - begin > inside.title && waited < 2000 && !enough()) {
-        waited += now - begin - inside.title;
-        begin = now - inside.title;
-      }
-      const time = begin === null ? 0 : now - begin;
-      paint(Math.round(amount(time - inside.title) * (inside.frames - 1)));
-      root.classList.toggle("eco-open", time >= inside.title);
-      const named = (index) => time >= opened + index * inside.label;
-      parts.forEach((part, index) => part.classList.toggle("eco-on", named(index)));
-      [...marks.children].forEach((mark, index) => mark.classList.toggle("eco-on", named(index)));
-      if (begin !== null && shown > 0 && !named(parts.length - 1)) frame = requestAnimationFrame(render);
+      const resting = story >= inside.enter[1] && story <= inside.leave[0];
+      if (resting) played += Math.min(now - before, 64) * speed;
+      before = now;
+      spot = place();
+      paint(Math.round(spot));
+      const lit = pose(Math.round(spot))[2];
+      const shown = covered() && last >= 0;
+      canvas.style.opacity = shown ? Math.min(ramp(story, inside.enter[0], inside.enter[0] + .004), 1 - ramp(story, inside.leave[1] - .004, inside.leave[1])) : 0;
+      world.style.setProperty("--cleared", shown ? lit : 0);
+      root.style.setProperty("--floor", shown ? lit : 0);
+      root.style.setProperty("--names", ramp(story, 1.014, 1.028) * (1 - ramp(story, 1.032, 1.046)));
+      root.classList.toggle("eco-open", played > 0 || spot >= (set === inside.mo ? early : inside.clear));
+      parts.forEach((part, index) => part.classList.toggle("eco-on", played >= swapped + index * inside.label));
+      [...marks.children].forEach((mark, index) => mark.classList.toggle("eco-on", played >= swapped + index * inside.label));
+      if (resting && played < named + inside.linger) frame = requestAnimationFrame(render);
     }
     function move(progress) {
       if (progress > inside.load) start();
-      const [dark, covered, art, full] = inside.enter;
-      const [fade, gone, lift, night] = inside.leave;
-      const cover = smooth(ramp(progress, dark, covered)) * (1 - smooth(ramp(progress, lift, night)));
-      const shine = smooth(ramp(progress, art, full)) * (1 - smooth(ramp(progress, fade, gone)));
-      root.style.setProperty("--cover", cover);
-      root.style.setProperty("--shine", shine);
-      const before = shown;
-      shown = cover;
-      if (progress < inside.reset) { begin = null; waited = 0; }
+      const was = covered();
+      const same = progress === story;
+      story = progress;
+      if (progress <= inside.enter[0]) played = 0;
       // 뒤쪽 장면에서 거꾸로 올라오면 이미 분해된 모습으로 시작합니다.
-      else if (begin === null && progress >= inside.play) begin = progress > fade ? -1e6 : performance.now();
-      if (cover > 0 && !frame && (begin !== null || before <= 0 || last < 0)) frame = requestAnimationFrame(render);
+      else if (progress > inside.leave[0]) played = Math.max(played, named + inside.linger);
+      if (!frame && (covered() || was) && !(same && played >= named + inside.linger)) {
+        before = performance.now();
+        render(before);
+      }
     }
     function resize(width, height) {
       const next = width / height < .95 ? inside.mo : inside.pc;
@@ -425,9 +459,11 @@
           : `M${markX + 7} ${markY + Math.sign(drop) * 15.5}L${markX + Math.abs(drop) * .45} ${row}H${labelX}`;
         return `<g><path class="eco-line" pathLength="1" d="${line}"/><circle class="eco-halo" cx="${markX}" cy="${markY}" r="24"/><circle class="eco-ring" cx="${markX}" cy="${markY}" r="17"/><path d="M${markX - 6} ${markY}h12M${markX} ${markY - 6}v12"/></g>`;
       }).join("");
-      render(performance.now());
+      before = performance.now();
+      if (!frame) render(before);
     }
-    return { move, resize, root };
+    // extra: 부품 이름이 모두 붙은 뒤 더 머무는 시간(ms)
+    return { move, resize, enough, finished: (extra) => played >= named + extra, hurry: (value) => { speed = value ? 2 : 1; } };
   }
 
   // 빗줄기와 눈보라. 스크롤과 상관없이 실시간으로 그립니다.
@@ -569,16 +605,18 @@
     let stormFrame = 0;
     let pace = 1;
     let paced = 0;
-    // 자동 이동 상태. goal: 스크롤이 가리키는 장면(0 = 35일), at: 지금 멈춰 있는 장면, leg: 진행 중인 이동
+    // 자동 이동 상태. goal: 스크롤이 가리키는 장면(0 = 낮·밤 비교), at: 지금 멈춰 있는 장면, leg: 진행 중인 이동
     const ride = { goal: 0, at: 0, leg: null, since: -1e6, value: null, speed: 0 };
     const stops = holdBands.slice(auto.first - 1).map(band => band.rest);
     const callout = root.querySelector(".eco-callout");
     const calloutLine = callout.querySelector(".eco-callout-line");
     const calloutMark = callout.querySelector(".eco-callout-mark");
     const firstStorm = scenes.findIndex(scene => scene.classList.contains("eco-storm"));
+    // 자동 이동 구간에서 악천후보다 앞에 있는 장면 수(분해, 35일)
+    const calm = firstStorm - auto.first;
     const weather = createWeather(root.querySelector(".eco-weather"));
     const frames = createSequence(canvas, () => schedule());
-    const layers = createInside(root.querySelector(".eco-inside"));
+    const layers = createInside(root.querySelector(".eco-inside"), root.querySelector(".eco-reel"), canvas.parentElement);
     const upright = window.matchMedia("(max-aspect-ratio: 19/20)");
     const source = (image) => new URL(upright.matches && image.dataset.srcMo || image.dataset.src, assetBase).href;
     const models = [...root.querySelectorAll(".eco-models img")];
@@ -680,17 +718,18 @@
         return;
       }
       weather.clear();
-      const line = frames.focus();
       const wipe = track(splitTrack, progress);
+      if (wipe >= 1 || wipe <= -1) dragged = null;
+      // 직접 옮긴 경계가 있으면 그 자리에서 이어서 지나갑니다.
+      const line = dragged ?? frames.focus();
       // 1 = 모두 낮, 0 = 제품 중심에서 반반, -1 = 모두 밤
       const automatic = wipe >= 0 ? mix(line, 1, wipe) : line * (1 + wipe);
       const comparing = wipe > -.02 && wipe < .02;
-      if (!comparing) dragged = null;
-      const split = dragged ?? automatic;
+      const split = automatic;
       const shown = progress > .585 && frames.draw(track(dayTrack, progress), track(nightTrack, progress), split);
       stage.style.setProperty("--seq", shown ? smooth(ramp(progress, .596, .612)) : 0);
       stage.style.setProperty("--split", `${split * 100}%`);
-      stage.style.setProperty("--split-show", smooth(ramp(progress, 0.885, 0.906)) * (1 - smooth(ramp(progress, 0.917, 0.932))));
+      stage.style.setProperty("--split-show", smooth(ramp(progress, 0.885, 0.906)) * (1 - smooth(ramp(progress, 0.908, 0.914))));
       grip.classList.toggle("eco-ready", comparing);
       field.style.setProperty("--install", smooth(ramp(progress, 0.718, 0.746)) * (1 - smooth(ramp(progress, 0.762, 0.79))));
     }
@@ -701,7 +740,7 @@
       const scene = scenes[active];
       const shown = index >= 0 && index < storm.stops.length ? Number(scene.style.getPropertyValue("--copy")) || 0 : 0;
       // 떠날 때는 제목보다 먼저 사라져, 화면 밖으로 나가는 표시가 제목 위를 지나지 않게 합니다.
-      const leaving = ride.leg && ride.leg.to !== index + 1;
+      const leaving = ride.leg && ride.leg.to !== calm + index + 1;
       callout.style.opacity = leaving ? smooth(ramp(shown, .72, 1)) : smooth(ramp(shown, .15, .55));
       if (shown <= .15) return;
       const { width, height, left, top } = stage.getBoundingClientRect();
@@ -737,9 +776,9 @@
       stormFrame = 0;
       if (!seen || story <= storm.from || !root.classList.contains("eco-continuous")) { weather.clear(); callout.style.opacity = 0; return; }
       // 라인업에 도착하면 가려진 악천후 화면은 그리지 않습니다.
-      if (ride.at > storm.stops.length && !ride.leg) { weather.clear(); callout.style.opacity = 0; return; }
+      if (ride.at > calm + storm.stops.length && !ride.leg) { weather.clear(); callout.style.opacity = 0; return; }
       const view = track(stormTrack, story);
-      const rested = ride.leg ? -1 : ride.at - 1;
+      const rested = ride.leg ? -1 : ride.at - calm - 1;
       const since = Math.max(0, now - ride.since);
       const drawn = frames.drawStorm(view, rested, since);
       if (drawn < 0) frames.draw(1, 1, 0);
@@ -765,7 +804,9 @@
         Object.assign(ride, { at: 0, value: ride.value ?? stops[ride.at], leg: null, speed: 0 });
       }
       const depart = (to, time) => {
-        ride.leg = { to, back: ride.leg ? ride.leg.to : ride.at, start: now, time, value: ride.value ?? stops[ride.at], speed: ride.speed };
+        // 필름의 프레임에는 가속과 감속이 이미 담겨 있어, 앞으로 갈 때는 일정한 속도로 넘깁니다.
+        const even = to > ride.at && to <= calm && !ride.leg && !ride.speed;
+        ride.leg = { to, even, back: ride.leg ? ride.leg.to : ride.at, start: now, time, value: ride.value ?? stops[ride.at], speed: ride.speed };
       };
       if (ride.leg) {
         const { to, back } = ride.leg;
@@ -775,23 +816,28 @@
         const t = clamp((now - leg.start) / leg.time, 0, 1);
         const span = stops[leg.to] - leg.value;
         const push = clamp(leg.speed * leg.time, -3 * Math.abs(span), 3 * Math.abs(span));
-        ride.value = leg.value + span * smooth(t) + push * t * (1 - t) ** 2;
-        ride.speed = (span * 6 * t * (1 - t) + push * (1 - t) * (1 - 3 * t)) / leg.time;
+        ride.value = leg.even ? leg.value + span * t : leg.value + span * smooth(t) + push * t * (1 - t) ** 2;
+        ride.speed = leg.even ? span / leg.time : (span * 6 * t * (1 - t) + push * (1 - t) * (1 - 3 * t)) / leg.time;
         if (t === 1) Object.assign(ride, { at: leg.to, leg: null, since: now, value: stops[leg.to], speed: 0 });
       } else if (ride.goal !== ride.at) {
         const lag = Math.abs(ride.goal - ride.at);
         const forward = ride.goal > ride.at;
-        if (now - ride.since >= (forward ? lag > 1 ? 250 : auto.dwell : 0)) {
+        layers.hurry(lag > 1);
+        // 분해 장면에서는 부품 이름이 모두 붙은 다음에 떠납니다.
+        const free = ride.at === 1 && forward ? layers.finished(lag > 1 ? 0 : inside.linger) : now - ride.since >= (forward ? lag > 1 ? 250 : auto.dwell : 0);
+        if (free) {
           const to = ride.at + Math.sign(ride.goal - ride.at);
           // 인터넷이 느려 프레임이 덜 왔으면 최대 2초까지 기다렸다가 출발합니다.
           const span = [0, ...storm.stops.map(stop => stop[1]), 1];
           ride.held ??= now;
-          if (forward && now - ride.held < 2000 && !frames.stormReady(span[ride.at], span[to])) { schedule(); return ride.value ?? stops[ride.at]; }
+          const arrived = to <= calm ? layers.enough(to === calm) : frames.stormReady(span[ride.at - calm], span[to - calm]);
+          if (forward && now - ride.held < 2000 && !arrived) { schedule(); return ride.value ?? stops[ride.at]; }
           ride.held = null;
           depart(to, auto.travel[Math.max(to, ride.at) - 1] * (lag > 1 ? .55 : forward ? 1 : .75));
         }
       } else if (ride.at === 0) {
-        // 35일 장면으로 돌아오면 다시 스크롤을 그대로 따라갑니다.
+        // 낮·밤 장면으로 돌아오면 다시 스크롤을 그대로 따라갑니다.
+        layers.hurry(false);
         const story = storyProgress(distance);
         if (ride.value === null || Math.abs(ride.value - story) < .002) { ride.value = null; return story; }
         ride.value += (story - ride.value) * (1 - Math.exp(-Math.min(now - clock, 64) / 120));
@@ -893,7 +939,7 @@
         visible.add(index);
         scene.setAttribute("data-visible", "");
       }
-      scene.style.opacity = scene === layers.root ? 1 : opacity;
+      scene.style.opacity = opacity;
       scene.style.zIndex = layer;
       scene.style.setProperty("--zoom", zoom);
       scene.style.setProperty("--camera-x", `${focusX}%`);
@@ -950,7 +996,13 @@
       const progress = (band.start + band.end) / (2 * scrollDistance);
       const top = window.scrollY + root.getBoundingClientRect().top - offset
         + progress * (root.offsetHeight - stage.clientHeight);
-      window.scrollTo({ top: Math.ceil(top), behavior: "smooth" });
+      // 자동 이동 구간을 여러 장면 건너뛸 때는 사이 장면을 모두 재생하지 않고 바로 넘어갑니다.
+      const leap = Math.abs(index - active) > 1 && Math.max(index, active) >= auto.first && root.classList.contains("eco-continuous");
+      window.scrollTo({ top: Math.ceil(top), behavior: leap ? "instant" : "smooth" });
+      if (!leap) return;
+      eased = null;
+      stage.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: "ease-out" });
+      schedule();
     }
 
     end.style.scrollMarginTop = `${offset}px`;
