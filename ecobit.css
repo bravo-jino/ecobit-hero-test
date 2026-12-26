@@ -8,7 +8,7 @@
 /* 새 문구에만 쓰는 글자 보충 */
 @font-face {
   font-family: "ECOBIT Text";
-  src: url("./assets/fonts/ecobit-text-extra.woff?v=15") format("woff");
+  src: url("./assets/fonts/ecobit-text-extra.woff") format("woff");
   font-style: normal;
   font-weight: 100 900;
   font-display: swap;
@@ -728,3 +728,21 @@
 @media (max-width: 700px) and (max-height: 700px) { .eco-bi { width: 135px; } .eco .eco-field .eco-tag { margin-bottom: 4px; } }
 /* 눈 내리는 밝은 배경에서도 작은 영문이 읽히게 조금 밝힌다 */
 .eco .eco-storm .eco-tag { color: #9cc3ff; }
+
+/* ── 아임웹 홈페이지 안에 넣었을 때 ── */
+/* 홈페이지의 링크 색이 버튼 글자색을 덮어쓰지 않게 한다 */
+.eco-embed a.eco-skip, .eco-embed a.eco-skip:hover { color: var(--white) !important; text-decoration: none !important; }
+.eco-embed a.eco-inquiry, .eco-embed a.eco-inquiry:hover { color: #0b241a !important; text-decoration: none !important; }
+.eco-embed .eco-lineup a.eco-cta, .eco-embed .eco-lineup a.eco-cta:hover { color: #fff !important; text-decoration: none !important; }
+.eco-embed .eco-lineup a.eco-cta-line { color: #101828 !important; }
+/* 투명한 메뉴 뒤로 흰 배경이 비치지 않게 위로 이어 칠한다 */
+.eco-embed::before { content: ""; position: absolute; inset: auto 0 100%; height: var(--eco-top, 0px); background: var(--ink); }
+/* 오른쪽 아래 채팅·다운로드 버튼 자리(가장자리에서 약 82px)를 비운다 */
+@media (min-width: 701px) and (max-width: 991px) { .eco-embed .eco-bottom { padding-right: 96px; } }
+@media (min-width: 701px) { .eco-embed .eco-real figure { translate: min(0px, calc(7vw - 132px)) 0; } }
+@media (max-width: 700px) {
+  .eco-embed { --float: 86px; }
+  .eco-embed .eco-chapters { margin-bottom: 17px; }
+  .eco-embed .eco-index { right: var(--float); }
+  .eco-embed .eco-copy, .eco-embed .eco-operations .eco-copy { padding-bottom: 113px; }
+}

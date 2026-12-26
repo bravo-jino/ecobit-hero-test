@@ -117,10 +117,11 @@
     pc: { path: "seq/pc/", width: 1920, height: 1080, marks: [[.2777, .3129], [.4182, .5093], [.4735, .7987]], rows: [.17, .47, .75] },
     mo: { path: "seq/mo/", width: 810, height: 1440, marks: [[.2928, .2368], [.4917, .3250], [.5651, .4560]], rows: [.60, .70, .80] },
   };
-  // 악천후. s: 밤 전경 → 폴 하단(.5) → 디스플레이(.75) → 패널(1), a·b·c: 멈춘 동안 반복 재생하는 바람(25장).
+  // 악천후. s: 밤 전경 → 폴 하단(.5) → 디스플레이(.75) → 패널(1), a·b·c: 멈춘 동안 끝없이 반복하는 바람(25장, 이음새 없음).
   // m: 자동 이동이 끊겨 보이지 않게 s 사이를 채우는 프레임. 번호는 s 한 칸을 6으로 나눈 값입니다.
-  // calm: 도착한 뒤 바람이 잦아들어 화면이 멈추기까지의 시간(ms)
-  const storm = { from: 1.215, frames: 101, fine: 6, loop: 25, calm: 2600, stops: [["a", .5], ["b", .75], ["c", 1]] };
+  // calm: 도착한 뒤 몰아치던 바람이 잔잔해지기까지의 시간(ms). gentle: 잔잔할 때의 세기(1 = 이동할 때)
+  // cycle: 세기 1일 때 바람 한 바퀴의 시간(ms). 잔잔할 때는 약 3초에 한 번 흔들립니다.
+  const storm = { from: 1.215, frames: 101, fine: 6, loop: 25, calm: 2600, gentle: .45, cycle: 1350, stops: [["a", .5], ["b", .75], ["c", 1]] };
   const stormTrack = [[1.215, 0], [1.38, .5], [1.50, .75], [1.62, 1]];
   // 지시선이 가리키는 제품 부위(폴 하단, 디스플레이 옆면, 패널 프레임)의 화면 위치.
   // Blender 카메라로 계산한 값: [첫 프레임, [[x, y], …]] 순서로 12·13·14번 장면.
@@ -190,7 +191,7 @@
       const seen = new Set();
       const add = (key, count, step) => {
         for (let index = 0; index < count; index += step) {
-          const name = `${key}_${String(index).padStart(3, "0")}.webp?v=2`;
+          const name = `${key}_${String(index).padStart(3, "0")}.webp?v=${key === "a" || key === "b" ? 4 : 2}`;
           if (seen.has(name)) continue;
           seen.add(name);
           queue.push([gale[key], index, name]);
@@ -209,22 +210,29 @@
       add("c", storm.loop, 1);
       pump();
     }
-    // rested: 멈춘 장면 번호(이동 중이면 -1), since: 도착한 뒤 지난 시간(ms). 실제로 그린 프레임의 진행률을 돌려줍니다.
-    function drawStorm(progress, rested, since) {
-      const loop = rested < 0 ? null : gale[storm.stops[rested][0]];
-      if (loop?.length === storm.loop && loop.every(ready) && since < storm.calm) {
-        // 바람이 한 번 훑고 지나가며 점점 느려지다가 첫 프레임에서 멈춥니다. 느려질수록 앞뒤 프레임을 섞어 부드럽게 잇습니다.
-        const phase = storm.loop * (1 - (1 - since / storm.calm) ** 2);
-        const step = Math.floor(phase);
+    // sway: 멈춘 장면에서 흔들리는 풀. scene 장면 번호, phase 재생 위치(장), shown 화면에 겹친 정도(0~1).
+    function swaying(scene) {
+      const loop = scene < 0 ? null : gale[storm.stops[scene][0]];
+      return loop?.length === storm.loop && loop.every(ready) ? loop : null;
+    }
+    // 실제로 그린 프레임의 진행률을 돌려줍니다.
+    function drawStorm(progress, sway) {
+      const loop = sway.shown > 0 && swaying(sway.scene);
+      const drawn = loop && sway.shown >= 1 ? progress : drawTravel(progress);
+      if (loop) {
+        // 앞뒤 프레임을 섞어 느린 움직임도 부드럽게 잇습니다.
+        const step = Math.floor(sway.phase);
+        const base = drawn < 0 ? 1 : sway.shown;
         last = "";
+        context.globalAlpha = base;
         paint(loop[step % storm.loop]);
-        if (since > storm.calm * .3) {
-          context.globalAlpha = phase - step;
-          paint(loop[(step + 1) % storm.loop]);
-          context.globalAlpha = 1;
-        }
-        return progress;
+        context.globalAlpha = base * (sway.phase - step);
+        paint(loop[(step + 1) % storm.loop]);
+        context.globalAlpha = 1;
       }
+      return drawn;
+    }
+    function drawTravel(progress) {
       if (!gale.s) return -1;
       const total = (storm.frames - 1) * storm.fine;
       const exact = progress * total;
@@ -314,7 +322,7 @@
         (height - set.height * scale) * set.focus[1] + set.height * scale * y,
       ];
     }
-    return { start, startStorm, stormReady, anchorAt, resize, draw, drawStorm, sunAt, focus: () => set.focus[0] };
+    return { start, startStorm, stormReady, anchorAt, resize, draw, drawStorm, swaying, sunAt, focus: () => set.focus[0] };
   }
 
   // 분해 장면. 자동 이동의 진행률에 따라 필름(reel)을 넘기고, 도착하면 전자종이가 앞으로 나온 뒤 부품 이름을 붙인 채 멈춥니다.
@@ -606,6 +614,7 @@
     let story = 0;
     let seen = false;
     let stormFrame = 0;
+    const sway = { scene: -1, phase: 0, shown: 0 };
     let pace = 1;
     let paced = 0;
     let still = false;
@@ -790,13 +799,19 @@
       const view = track(stormTrack, story);
       const rested = ride.leg ? -1 : ride.at - calm - 1;
       const since = still ? storm.calm : Math.max(0, now - ride.since);
-      const drawn = frames.drawStorm(view, rested, since);
-      if (drawn < 0) frames.draw(1, 1, 0);
-      // 이동하는 동안에는 몰아치고, 도착하면 느린 화면처럼 잦아듭니다.
-      const wanted = still ? 0 : rested < 0 ? 1 : mix(1, .1, smooth(ramp(since, 0, storm.calm)));
-      pace += (wanted - pace) * (1 - Math.exp(-Math.min(now - paced, 64) / 180));
+      // 이동하는 동안에는 몰아치고, 도착하면 잔잔해진 채로 계속 붑니다.
+      const passed = Math.min(now - paced, 64);
+      const wanted = still ? 0 : rested < 0 ? 1 : mix(1, storm.gentle, smooth(ramp(since, 0, storm.calm)));
+      pace += (wanted - pace) * (1 - Math.exp(-passed / 180));
       if (still && pace < .01) pace = 0;
       paced = now;
+      // 떠날 때는 흔들리던 모습을 이동 프레임으로 서서히 넘겨 풀이 튀지 않게 합니다.
+      if (rested >= 0 && rested !== sway.scene) Object.assign(sway, { scene: rested, phase: 0, shown: 0 });
+      sway.shown = clamp(sway.shown + (rested >= 0 && frames.swaying(rested) ? passed / 220 : -passed / 320), 0, 1);
+      if (sway.shown === 0 && rested < 0) sway.scene = -1;
+      sway.phase = (sway.phase + passed * pace * storm.loop / storm.cycle) % storm.loop;
+      const drawn = frames.drawStorm(view, sway);
+      if (drawn < 0) frames.draw(1, 1, 0);
       const raining = smooth(ramp(view, .04, .22)) * (1 - smooth(ramp(view, .78, .88)));
       weather.draw(now, raining, smooth(ramp(view, .80, .94)), pace);
       point(drawn < 0 ? view : drawn);

@@ -116,10 +116,11 @@
     pc: { path: "seq/pc/", width: 1920, height: 1080, marks: [[.2777, .3129], [.4182, .5093], [.4735, .7987]], rows: [.17, .47, .75] },
     mo: { path: "seq/mo/", width: 810, height: 1440, marks: [[.2928, .2368], [.4917, .3250], [.5651, .4560]], rows: [.60, .70, .80] },
   };
-  // 악천후. s: 밤 전경 → 폴 하단(.5) → 디스플레이(.75) → 패널(1), a·b·c: 멈춘 동안 반복 재생하는 바람(25장).
+  // 악천후. s: 밤 전경 → 폴 하단(.5) → 디스플레이(.75) → 패널(1), a·b·c: 멈춘 동안 끝없이 반복하는 바람(25장, 이음새 없음).
   // m: 자동 이동이 끊겨 보이지 않게 s 사이를 채우는 프레임. 번호는 s 한 칸을 6으로 나눈 값입니다.
-  // calm: 도착한 뒤 바람이 잦아들어 화면이 멈추기까지의 시간(ms)
-  const storm = { from: 1.215, frames: 101, fine: 6, loop: 25, calm: 2600, stops: [["a", .5], ["b", .75], ["c", 1]] };
+  // calm: 도착한 뒤 몰아치던 바람이 잔잔해지기까지의 시간(ms). gentle: 잔잔할 때의 세기(1 = 이동할 때)
+  // cycle: 세기 1일 때 바람 한 바퀴의 시간(ms). 잔잔할 때는 약 3초에 한 번 흔들립니다.
+  const storm = { from: 1.215, frames: 101, fine: 6, loop: 25, calm: 2600, gentle: .45, cycle: 1350, stops: [["a", .5], ["b", .75], ["c", 1]] };
   const stormTrack = [[1.215, 0], [1.38, .5], [1.50, .75], [1.62, 1]];
   // 지시선이 가리키는 제품 부위(폴 하단, 디스플레이 옆면, 패널 프레임)의 화면 위치.
   // Blender 카메라로 계산한 값: [첫 프레임, [[x, y], …]] 순서로 12·13·14번 장면.
@@ -189,7 +190,7 @@
       const seen = new Set();
       const add = (key, count, step) => {
         for (let index = 0; index < count; index += step) {
-          const name = `${key}_${String(index).padStart(3, "0")}.webp?v=2`;
+          const name = `${key}_${String(index).padStart(3, "0")}.webp?v=${key === "a" || key === "b" ? 4 : 2}`;
           if (seen.has(name)) continue;
           seen.add(name);
           queue.push([gale[key], index, name]);
@@ -208,22 +209,29 @@
       add("c", storm.loop, 1);
       pump();
     }
-    // rested: 멈춘 장면 번호(이동 중이면 -1), since: 도착한 뒤 지난 시간(ms). 실제로 그린 프레임의 진행률을 돌려줍니다.
-    function drawStorm(progress, rested, since) {
-      const loop = rested < 0 ? null : gale[storm.stops[rested][0]];
-      if (loop?.length === storm.loop && loop.every(ready) && since < storm.calm) {
-        // 바람이 한 번 훑고 지나가며 점점 느려지다가 첫 프레임에서 멈춥니다. 느려질수록 앞뒤 프레임을 섞어 부드럽게 잇습니다.
-        const phase = storm.loop * (1 - (1 - since / storm.calm) ** 2);
-        const step = Math.floor(phase);
+    // sway: 멈춘 장면에서 흔들리는 풀. scene 장면 번호, phase 재생 위치(장), shown 화면에 겹친 정도(0~1).
+    function swaying(scene) {
+      const loop = scene < 0 ? null : gale[storm.stops[scene][0]];
+      return loop?.length === storm.loop && loop.every(ready) ? loop : null;
+    }
+    // 실제로 그린 프레임의 진행률을 돌려줍니다.
+    function drawStorm(progress, sway) {
+      const loop = sway.shown > 0 && swaying(sway.scene);
+      const drawn = loop && sway.shown >= 1 ? progress : drawTravel(progress);
+      if (loop) {
+        // 앞뒤 프레임을 섞어 느린 움직임도 부드럽게 잇습니다.
+        const step = Math.floor(sway.phase);
+        const base = drawn < 0 ? 1 : sway.shown;
         last = "";
+        context.globalAlpha = base;
         paint(loop[step % storm.loop]);
-        if (since > storm.calm * .3) {
-          context.globalAlpha = phase - step;
-          paint(loop[(step + 1) % storm.loop]);
-          context.globalAlpha = 1;
-        }
-        return progress;
+        context.globalAlpha = base * (sway.phase - step);
+        paint(loop[(step + 1) % storm.loop]);
+        context.globalAlpha = 1;
       }
+      return drawn;
+    }
+    function drawTravel(progress) {
       if (!gale.s) return -1;
       const total = (storm.frames - 1) * storm.fine;
       const exact = progress * total;
@@ -313,7 +321,7 @@
         (height - set.height * scale) * set.focus[1] + set.height * scale * y,
       ];
     }
-    return { start, startStorm, stormReady, anchorAt, resize, draw, drawStorm, sunAt, focus: () => set.focus[0] };
+    return { start, startStorm, stormReady, anchorAt, resize, draw, drawStorm, swaying, sunAt, focus: () => set.focus[0] };
   }
 
   // 분해 장면. 자동 이동의 진행률에 따라 필름(reel)을 넘기고, 도착하면 전자종이가 앞으로 나온 뒤 부품 이름을 붙인 채 멈춥니다.
@@ -590,7 +598,7 @@
     const canvas = root.querySelector(".eco-seq");
     const grip = root.querySelector(".eco-split");
     const world = root.querySelector("[data-world-src]");
-    const offset = clamp(Number(root.dataset.headerOffset) || 0, 0, 160);
+    let offset = clamp(Number(root.dataset.headerOffset) || 0, 0, 160);
     let active = -1;
     let frame = 0;
     let nearby = false;
@@ -605,6 +613,7 @@
     let story = 0;
     let seen = false;
     let stormFrame = 0;
+    const sway = { scene: -1, phase: 0, shown: 0 };
     let pace = 1;
     let paced = 0;
     let still = false;
@@ -789,13 +798,19 @@
       const view = track(stormTrack, story);
       const rested = ride.leg ? -1 : ride.at - calm - 1;
       const since = still ? storm.calm : Math.max(0, now - ride.since);
-      const drawn = frames.drawStorm(view, rested, since);
-      if (drawn < 0) frames.draw(1, 1, 0);
-      // 이동하는 동안에는 몰아치고, 도착하면 느린 화면처럼 잦아듭니다.
-      const wanted = still ? 0 : rested < 0 ? 1 : mix(1, .1, smooth(ramp(since, 0, storm.calm)));
-      pace += (wanted - pace) * (1 - Math.exp(-Math.min(now - paced, 64) / 180));
+      // 이동하는 동안에는 몰아치고, 도착하면 잔잔해진 채로 계속 붑니다.
+      const passed = Math.min(now - paced, 64);
+      const wanted = still ? 0 : rested < 0 ? 1 : mix(1, storm.gentle, smooth(ramp(since, 0, storm.calm)));
+      pace += (wanted - pace) * (1 - Math.exp(-passed / 180));
       if (still && pace < .01) pace = 0;
       paced = now;
+      // 떠날 때는 흔들리던 모습을 이동 프레임으로 서서히 넘겨 풀이 튀지 않게 합니다.
+      if (rested >= 0 && rested !== sway.scene) Object.assign(sway, { scene: rested, phase: 0, shown: 0 });
+      sway.shown = clamp(sway.shown + (rested >= 0 && frames.swaying(rested) ? passed / 220 : -passed / 320), 0, 1);
+      if (sway.shown === 0 && rested < 0) sway.scene = -1;
+      sway.phase = (sway.phase + passed * pace * storm.loop / storm.cycle) % storm.loop;
+      const drawn = frames.drawStorm(view, sway);
+      if (drawn < 0) frames.draw(1, 1, 0);
       const raining = smooth(ramp(view, .04, .22)) * (1 - smooth(ramp(view, .78, .88)));
       weather.draw(now, raining, smooth(ramp(view, .80, .94)), pace);
       point(drawn < 0 ? view : drawn);
@@ -984,6 +999,9 @@
     }
 
     function layout() {
+      offset = clamp(Number(root.dataset.headerOffset) || 0, 0, 160);
+      root.style.setProperty("--eco-top", `${offset}px`);
+      end.style.scrollMarginTop = `${offset}px`;
       for (const model of models) if (model.hasAttribute("src") && model.src !== source(model)) model.src = source(model);
       const animated = !preference.matches && !shortWindow.matches && "inert" in HTMLElement.prototype;
       root.classList.toggle("eco-animated", animated);
@@ -1048,7 +1066,6 @@
       schedule();
     }
 
-    end.style.scrollMarginTop = `${offset}px`;
     buttons.forEach((button, index) => button.addEventListener("click", () => go(index)));
     next.addEventListener("click", () => go(active + 1));
     root.querySelector(".eco-skip").addEventListener("click", (event) => {
@@ -1090,36 +1107,132 @@
       observer.observe(root);
     }
     layout();
+    return layout;
+  }
+
+  // ── 다른 홈페이지(아임웹) 안에 넣기 ──
+  // PC용과 모바일용 섹션에 같은 코드를 각각 넣어도 히어로는 하나만 만들고, 지금 보이는 자리로 옮긴다.
+  function createEmbed(root) {
+    const slots = () => [...document.querySelectorAll("[data-ecobit-mount]")];
+    const shown = (element) => element.getClientRects().length > 0;
+    let relayout = () => {};
+    let state = "";
+
+    // 고정 메뉴 높이는 화면 폭마다 달라서 실제 높이를 잰다. 못 찾으면 적어 둔 값을 쓴다.
+    function headerHeight(slot) {
+      let height = 0;
+      try {
+        for (const bar of slot.dataset.header ? document.querySelectorAll(slot.dataset.header) : []) {
+          if (shown(bar)) height = Math.max(height, Math.round(bar.getBoundingClientRect().height));
+        }
+      } catch { /* 잘못 적은 선택자는 무시 */ }
+      return height > 0 && height <= 160 ? height : Number(slot.dataset.headerOffset) || 0;
+    }
+
+    function place() {
+      const all = slots();
+      const slot = all.find(shown);
+      if (!slot) return;
+      const moved = root.parentNode !== slot;
+      if (moved) {
+        all.forEach(other => { if (other !== slot) other.replaceChildren(); });
+        slot.replaceChildren(root);
+      }
+      const offset = headerHeight(slot);
+      // 아임웹은 작은 PC·태블릿 폭에서 화면 전체를 85%로 줄인다. 히어로는 원래 크기로 되돌려야 폭과 높이가 맞는다.
+      let zoom = 1;
+      for (let parent = slot.parentElement; parent; parent = parent.parentElement) zoom *= parseFloat(getComputedStyle(parent).zoom) || 1;
+      slot.style.zoom = Math.abs(zoom - 1) < .001 ? "" : 1 / zoom;
+      const style = getComputedStyle(slot);
+      const box = slot.getBoundingClientRect();
+      const width = document.documentElement.clientWidth;
+      const left = Math.round((box.left - parseFloat(style.marginLeft)) * 100) / 100;
+      // 섹션 위아래 여백 때문에 생기는 틈을 없앤다. 메뉴에서 멀리 떨어진 자리라면 그대로 둔다.
+      const gap = box.top + window.scrollY - parseFloat(style.marginTop) - offset;
+      const section = slot.closest("[doz_type=section]");
+      const below = section ? section.getBoundingClientRect().bottom - box.bottom - parseFloat(style.marginBottom) : 0;
+      const next = [zoom * 1000, width, left, offset, gap > -60 && gap < 60 ? gap : 0, below > 0 && below < 60 ? below : 0].map(Math.round).join();
+      if (next === state && !moved) return;
+      state = next;
+      slot.style.width = `${width}px`;
+      slot.style.maxWidth = "none";
+      slot.style.marginLeft = `${-left}px`;
+      slot.style.marginTop = gap > -60 && gap < 60 ? `${-gap}px` : "";
+      slot.style.marginBottom = below > 0 && below < 60 ? `${-below}px` : "";
+      root.dataset.headerOffset = offset;
+      relayout();
+    }
+
+    return {
+      place,
+      watch(callback) {
+        relayout = callback;
+        window.addEventListener("load", place);
+        const observer = new ResizeObserver(place);
+        observer.observe(document.documentElement);
+        slots().forEach(slot => observer.observe(slot.parentElement));
+      }
+    };
+  }
+
+  // 스타일이 준비되기 전에 크기를 재면 어긋나므로 먼저 불러온다.
+  function loadStyle() {
+    return new Promise((resolve, reject) => {
+      const link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = new URL("ecobit.css", assetBase).href + new URL(script.src).search;
+      link.onload = resolve;
+      link.onerror = () => reject(new Error("Hero CSS"));
+      document.head.append(link);
+    });
   }
 
   async function mount(placeholder) {
-    const response = await fetch(new URL("story.html", assetBase), { credentials: "omit" });
-    if (!response.ok) throw new Error(`Hero HTML: ${response.status}`);
+    const [html] = await Promise.all([storyHtml(), loadStyle()]);
     const template = document.createElement("template");
-    template.innerHTML = await response.text();
+    template.innerHTML = html;
     const root = template.content.querySelector("[data-ecobit]");
-    root.dataset.headerOffset = placeholder.dataset.headerOffset || "0";
+    root.classList.add("eco-embed");
     root.querySelectorAll("img[src]").forEach(image => {
       image.src = new URL(image.getAttribute("src"), assetBase).href;
     });
-    if (placeholder.dataset.productUrl) {
-      const url = new URL(placeholder.dataset.productUrl, document.baseURI);
-      if (["https:", "http:"].includes(url.protocol)) root.querySelector("[data-eco-product]").href = url.href;
+    for (const [name, selector] of [["productUrl", "[data-eco-product]"], ["inquiryUrl", "[data-eco-inquiry]"]]) {
+      if (!placeholder.dataset[name]) continue;
+      const url = new URL(placeholder.dataset[name], document.baseURI);
+      if (["https:", "http:"].includes(url.protocol)) root.querySelectorAll(selector).forEach(link => { link.href = url.href; });
     }
-    if (placeholder.dataset.inquiryUrl) {
-      const url = new URL(placeholder.dataset.inquiryUrl, document.baseURI);
-      if (["https:", "http:"].includes(url.protocol)) root.querySelectorAll("[data-eco-inquiry]").forEach(link => { link.href = url.href; });
-    }
-    placeholder.replaceChildren(root);
-    initialize(root);
+    const embed = createEmbed(root);
+    embed.place();
+    // 보이는 자리가 아직 없으면(숨은 섹션) 나타날 때까지 기다린다.
+    if (!root.isConnected) await new Promise(resolve => {
+      const look = () => { embed.place(); if (root.isConnected) { removeEventListener("resize", look); resolve(); } };
+      addEventListener("resize", look);
+    });
+    // 자리를 먼저 옮긴 뒤 장면을 다시 배치하도록 히어로보다 앞서 듣는다.
+    window.addEventListener("resize", embed.place, { passive: true });
+    embed.watch(initialize(root));
+    embed.place();
   }
 
-  const placeholder = document.querySelector("[data-ecobit-mount]");
-  if (placeholder && !placeholder.dataset.ecobitLoading) {
-    placeholder.dataset.ecobitLoading = "true";
-    mount(placeholder).catch(error => console.error("ECOBIT Hero", error));
-  } else if (!placeholder) {
+  async function storyHtml() {
+    if (typeof ecobitStory === "string") return ecobitStory;
+    const response = await fetch(new URL("story.html", assetBase), { credentials: "omit" });
+    if (!response.ok) throw new Error(`Hero HTML: ${response.status}`);
+    return response.text();
+  }
+
+  function start() {
+    const placeholder = document.querySelector("[data-ecobit-mount]");
+    if (placeholder) {
+      // 같은 코드를 여러 섹션에 넣어도 한 번만 시작한다.
+      if (window.ecobitHeroStarted) return;
+      window.ecobitHeroStarted = true;
+      mount(placeholder).catch(error => console.error("ECOBIT Hero", error));
+      return;
+    }
     const root = document.querySelector("[data-ecobit]");
     if (root) initialize(root);
   }
+  if (document.readyState === "loading" && !script.defer) document.addEventListener("DOMContentLoaded", start);
+  else start();
 })();
