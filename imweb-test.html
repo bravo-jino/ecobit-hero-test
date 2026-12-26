@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>아임웹 적용 테스트 | ECOBIT</title>
+  <style>
+    body{margin:0;overflow:hidden scroll;font-family:Pretendard,"Malgun Gothic",sans-serif;color:#363636}
+    .doz_sys a,.doz_sys a:hover{color:#363636}
+    .inside{max-width:1250px;margin:0 auto;padding:94px 0 15px}
+    .mobile_section .inside{margin:0 15px;padding:68px 0 8px}
+    .menu{position:fixed;inset:0 0 auto;z-index:1000;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;background:#fff}
+    ._new_fixed_header{height:79px;padding:0 36px;transition:background .3s} .top ._new_fixed_header{background:#0009} .top ._new_fixed_header a{color:#fff}
+    .menu a{text-decoration:none;font-size:18px;margin-left:36px} .menu b,.menu b a{margin:0;font-size:22px;font-style:italic;color:#1d2a6b}
+    #inline_header_mobile{height:60px;padding:0 16px;font-size:24px}
+    .mobile_section,#inline_header_mobile{display:none}
+    @media (max-width:991px){.pc_section,._new_fixed_header{display:none}.mobile_section{display:block}#inline_header_mobile{display:flex}.float.save{display:none}}
+    .float{position:fixed;right:25px;z-index:1000;width:56px;height:56px;border-radius:18px;background:#285fdb;color:#fff;display:grid;place-items:center;font-size:13px} .chat{bottom:90px} .save{bottom:160px}
+    @media (max-width:991px){.float{right:16px;bottom:16px}}
+    .after{padding:110px 24px;background:#181d28;color:#fff;text-align:center} .after h2{font-size:34px;margin:0 0 14px} .after p{color:#b9c2d3;line-height:1.7}
+    /* 홈페이지에 실제로 있는, 이름이 겹치는 스타일 */
+    .eco-copy{position:relative;min-height:30vh;grid-column:1} .eco-title{font-size:clamp(28px,4.2vw,44px);color:#111;margin:0 0 .25em} .eco-sub{color:#777}
+    #eco-fade{padding:80px 24px;max-width:1080px;margin:auto}
+  </style>
+</head>
+<body class="doz_sys top">
+<div class="menu _new_fixed_header"><b><a href="#">ECOBIT</a></b><span><a href="#">제품소개</a><a href="#">설치사례</a><a href="#">브랜드</a><a href="#">콘텐츠</a><a href="#">도입문의</a></span></div>
+<div class="menu" id="inline_header_mobile"><b>ECOBIT</b><span>☰</span></div>
+<div doz_type="section" class="section_wrap pc_section"><div class="inside"><div doz_type="widget">
+<div data-ecobit-mount data-header="._new_fixed_header, #inline_header_mobile" data-header-offset="60" data-product-url="https://www.ecobit.co.kr/products" data-inquiry-url="https://www.ecobit.co.kr/contact">
+  <style>@keyframes ecobit-late{to{opacity:1}}</style>
+  <div style="box-sizing:border-box;min-height:100vh;padding:120px 7%;display:flex;flex-direction:column;justify-content:center;background:#091418">
+    <div style="max-width:640px;opacity:0;animation:ecobit-late .6s 3s forwards;color:#fbfaf6;text-align:left;word-break:keep-all">
+      <h1 style="margin:0 0 20px;font-size:40px;line-height:1.2;font-weight:700;color:#fbfaf6">버스는 언제 올까요?</h1>
+      <p style="margin:0 0 12px;font-size:18px;line-height:1.7;color:#fbfaf6">ECOBIT은 전기를 끌어오는 굴착도, 전기 공사도 없이 설치하는 태양광 버스정보안내기입니다.</p>
+      <p style="margin:0 0 28px;font-size:16px;line-height:1.7;color:#cddbd7">외부 전력 없이 태양광으로 운영하고, 저전력 전자종이로 버스 도착 정보를 전합니다. 충전 없이 최대 35일 운영(1단 기준), 내풍압 설계, IP65 등급 방수·방진, 내부식성 소재.</p>
+      <a href="https://www.ecobit.co.kr/products" style="display:inline-block;margin:0 8px 8px 0;padding:12px 20px;border-radius:99px;background:#c4e4d1;color:#0b241a;font-size:15px;font-weight:600;text-decoration:none">ECOBIT 제품 알아보기</a>
+      <a href="https://www.ecobit.co.kr/contact" style="display:inline-block;padding:11px 20px;border:1px solid #c4e4d1;border-radius:99px;color:#fbfaf6;font-size:15px;text-decoration:none">도입 문의</a>
+    </div>
+  </div>
+</div>
+<script defer src="ecobit-imweb.js?v=17"></script>
+</div></div></div>
+<div doz_type="section" class="section_wrap mobile_section"><div class="inside"><div doz_type="widget">
+<div data-ecobit-mount data-header="._new_fixed_header, #inline_header_mobile" data-header-offset="60" data-product-url="https://www.ecobit.co.kr/products" data-inquiry-url="https://www.ecobit.co.kr/contact">
+  <style>@keyframes ecobit-late{to{opacity:1}}</style>
+  <div style="box-sizing:border-box;min-height:100vh;padding:120px 7%;display:flex;flex-direction:column;justify-content:center;background:#091418">
+    <div style="max-width:640px;opacity:0;animation:ecobit-late .6s 3s forwards;color:#fbfaf6;text-align:left;word-break:keep-all">
+      <h1 style="margin:0 0 20px;font-size:40px;line-height:1.2;font-weight:700;color:#fbfaf6">버스는 언제 올까요?</h1>
+      <p style="margin:0 0 12px;font-size:18px;line-height:1.7;color:#fbfaf6">ECOBIT은 전기를 끌어오는 굴착도, 전기 공사도 없이 설치하는 태양광 버스정보안내기입니다.</p>
+      <p style="margin:0 0 28px;font-size:16px;line-height:1.7;color:#cddbd7">외부 전력 없이 태양광으로 운영하고, 저전력 전자종이로 버스 도착 정보를 전합니다. 충전 없이 최대 35일 운영(1단 기준), 내풍압 설계, IP65 등급 방수·방진, 내부식성 소재.</p>
+      <a href="https://www.ecobit.co.kr/products" style="display:inline-block;margin:0 8px 8px 0;padding:12px 20px;border-radius:99px;background:#c4e4d1;color:#0b241a;font-size:15px;font-weight:600;text-decoration:none">ECOBIT 제품 알아보기</a>
+      <a href="https://www.ecobit.co.kr/contact" style="display:inline-block;padding:11px 20px;border:1px solid #c4e4d1;border-radius:99px;color:#fbfaf6;font-size:15px;text-decoration:none">도입 문의</a>
+    </div>
+  </div>
+</div>
+<script defer src="ecobit-imweb.js?v=17"></script>
+</div></div></div>
+<div class="after"><h2>ECOBIT Solution</h2><p>여기부터는 홈페이지의 기존 섹션 자리입니다.<br>메뉴와 채팅 버튼은 위치만 흉내 낸 모형입니다.</p></div>
+<div id="eco-fade"><div class="eco-copy"><h2 class="eco-title">도입은 간단하게</h2><p class="eco-sub">Simple Install</p></div></div>
+<div class="float save">자료</div><div class="float chat">채팅</div>
+<script>addEventListener("scroll",()=>document.body.classList.toggle("top",scrollY<5),{passive:true})</script>
+</body>
+</html>
