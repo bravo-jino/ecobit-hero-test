@@ -8,13 +8,13 @@
   const mix = (start, end, weight) => start + (end - start) * weight;
   const ramp = (value, start, end) => clamp((value - start) / (end - start), 0, 1);
   // hold: 타이틀이 모두 나타난 뒤 화면이 멈춰 있는 스크롤 길이(화면 높이의 배수)
+  // reach: 앞 장면에서 여기까지 이동하는 스크롤 길이. 없으면 진행률 차이 × motionDistance
   const shots = [
     { enter: 0,     settle: 0,     rest: 0,     hold: .35, from: [1.65, 75, 62], to: [1.02, 61, 47] },
     { enter: 0.081, settle: 0.151, rest: 0.157, hold: .60, from: [1.30, 61, 48], to: [1.05, 72, 55] },
     { enter: 0.190, settle: 0.248, rest: 0.256, hold: .65, from: [1.08, 40, 50], to: [1.02, 42, 50] },
     { enter: 0.29, settle: 0.359, rest: 0.362, hold: .55, from: [1.04, 72, 55], to: [1.31, 63, 67] },
-    { enter: 0.399, settle: 0.458, rest: 0.46, hold: .55, from: [1.36, 63, 67], to: [1.06, 68, 52] },
-    { enter: 0.487, settle: 0.557, rest: 0.56, hold: .60, from: [1.03, 68, 52], to: [1.26, 68, 42] },
+    { enter: 0.487, settle: 0.557, rest: 0.56, reach: 1, hold: .60, from: [1.03, 68, 52], to: [1.26, 68, 42] },
     { enter: 0.576, settle: 0.642, rest: 0.649, hold: .60, from: [1.10, 87, 36], to: [1.46, 93, 39] },
     { enter: 0.682, settle: 0.746, rest: 0.751, hold: .70, from: [1.43, 68, 38], to: [1.01, 59, 30] },
     { enter: 0.795, settle: 0.863, rest: 0.907, hold: .75, from: [0.72, 50, 50], to: [1.11, 50, 50] },
@@ -30,17 +30,17 @@
   const settled = 1.745;
   // start를 넘으면 숫자가 올라가기 시작하고, 제목이 사라진 reset 아래로 되돌아가면 다시 준비합니다.
   const countUp = { start: 1.146, reset: 1.120, duration: 1500, to: 35 };
-  const motionDistance = 7.75;
+  const motionDistance = 6;
   // 분해 장면부터 라인업까지: 스크롤이 임계점을 넘으면 카메라가 스스로 다음 장면까지 이동하고, 도착하면 멈춥니다.
   // lead: 낮·밤 장면이 끝나고 첫 이동이 시작되기까지, length: 장면마다 머무는 스크롤 길이, back: 되돌아갈 때의 여유(화면 높이의 배수)
   // travel: 이동 시간, dwell: 빠르게 넘겨도 제목을 읽을 수 있게 머무는 최소 시간(ms)
-  const auto = { first: 9, lead: .12, length: .75, back: .10, travel: [2850, 3000, 2600, 2300, 2300, 1500], dwell: 900 };
-  let cumulativeHold = 0;
-  const holdBands = shots.slice(0, auto.first).map(({ rest, hold }) => {
-    const start = rest * motionDistance + cumulativeHold;
-    cumulativeHold += hold;
-    return { rest, start, end: start + hold };
-  });
+  const auto = { first: 8, lead: .12, length: .75, back: .10, travel: [2850, 3000, 2600, 2300, 2300, 1500], dwell: 900 };
+  const holdBands = [];
+  for (const { rest, hold, reach } of shots.slice(0, auto.first)) {
+    const last = holdBands.at(-1) ?? { rest: 0, end: 0 };
+    const start = last.end + (reach ?? (rest - last.rest) * motionDistance);
+    holdBands.push({ rest, start, end: start + hold });
+  }
   const scrolled = holdBands.at(-1);
   shots.slice(auto.first).forEach(({ rest }, index) => {
     const start = scrolled.end + auto.lead + index * auto.length;
