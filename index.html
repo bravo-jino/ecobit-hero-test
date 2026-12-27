@@ -6,9 +6,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="정류장의 기다림에서 태양광 버스정보안내기 ECOBIT까지.">
   <title>ECOBIT | 버스는 언제 올까요?</title>
-  <link rel="stylesheet" href="ecobit.css?v=19">
+  <link rel="stylesheet" href="ecobit.css?v=22">
   <style>html,body{margin:0;background:#091418} .poc-footer{background:#101f22;color:#d8e9e1;padding:38px clamp(24px,7vw,116px);font:14px "ECOBIT Text",system-ui,sans-serif;display:flex;align-items:center;justify-content:space-between;gap:16px} .poc-footer a{color:#c4e4d1}</style>
-  <script defer src="ecobit.js?v=19"></script>
+  <script defer src="ecobit.js?v=22"></script>
 </head>
 <body>
 <main>
@@ -16,9 +16,11 @@
   <div class="eco-stage">
     <div class="eco-world" aria-hidden="true">
       <img data-world-src="assets/ecobit-overhead-road-v8.webp" alt="" decoding="async" fetchpriority="high">
+      <span class="eco-mist"><i></i><i></i></span>
       <img class="eco-opening" src="assets/01-wait.webp" alt="" decoding="async" fetchpriority="high">
       <span class="eco-dawn"></span>
       <span class="eco-sunlight"></span>
+      <span class="eco-warmth"></span>
       <canvas class="eco-seq"></canvas>
       <canvas class="eco-reel"></canvas>
       <canvas class="eco-weather"></canvas>
@@ -179,7 +181,7 @@
       <g class="eco-callout-mark"><circle class="eco-callout-halo" r="25"></circle><circle class="eco-callout-ring" r="16"></circle><path d="M-6 0H6M0-6V6"></path></g>
     </svg>
     <div class="eco-top">
-      <button class="eco-still" type="button" aria-label="비와 눈 움직임 멈추기"><svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path class="eco-still-on" d="M2 1h3v10H2zM7 1h3v10H7z"/><path class="eco-still-off" d="M2.5 1 11 6l-8.5 5z"/></svg><span>움직임 멈추기</span></button>
+      <button class="eco-still" type="button" aria-label="배경 움직임 멈추기"><svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path class="eco-still-on" d="M2 1h3v10H2zM7 1h3v10H7z"/><path class="eco-still-off" d="M2.5 1 11 6l-8.5 5z"/></svg><span>움직임 멈추기</span></button>
       <a class="eco-skip" href="#eco-lineup">건너뛰기 <span aria-hidden="true">↘</span></a>
       <a class="eco-inquiry" data-eco-inquiry href="https://www.ecobit.co.kr/contact">도입 문의</a>
     </div>

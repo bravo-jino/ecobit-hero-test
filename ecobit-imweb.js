@@ -1,5 +1,5 @@
 (() => {
-  const ecobitStory = "<section class=\"ebh\" data-ecobit aria-label=\"ECOBIT 버스정보안내기\">\n  <div class=\"ebh-stage\">\n    <div class=\"ebh-world\" aria-hidden=\"true\">\n      <img data-world-src=\"assets/ecobit-overhead-road-v8.webp\" alt=\"\" decoding=\"async\" fetchpriority=\"high\">\n      <img class=\"ebh-opening\" src=\"assets/01-wait.webp\" alt=\"\" decoding=\"async\" fetchpriority=\"high\">\n      <span class=\"ebh-dawn\"></span>\n      <span class=\"ebh-sunlight\"></span>\n      <canvas class=\"ebh-seq\"></canvas>\n      <canvas class=\"ebh-reel\"></canvas>\n      <canvas class=\"ebh-weather\"></canvas>\n      <span class=\"ebh-seq-shade\"></span>\n    </div>\n    <div class=\"ebh-scenes\">\n      <article class=\"ebh-scene ebh-wait\" aria-labelledby=\"ebh-wait\">\n        <div class=\"ebh-visual\"><img src=\"assets/01-wait.webp\" alt=\"\" fetchpriority=\"high\" decoding=\"async\"></div>\n        <div class=\"ebh-copy\">\n          <p class=\"ebh-tag\">정류장</p>\n          <h1 id=\"ebh-wait\">버스는<br>언제 올까요?</h1>\n          <p class=\"ebh-description\">정류장에서의 1분은 유난히 깁니다.</p>\n        </div>\n      </article>\n      <article class=\"ebh-scene ebh-gap\" aria-labelledby=\"ebh-gap\">\n        <div class=\"ebh-visual\"><img data-src=\"assets/02-bus-v8.webp\" alt=\"흐린 아침, 정류장으로 들어오는 버스\" decoding=\"async\"></div>\n        <div class=\"ebh-copy\">\n          <p class=\"ebh-tag\">버스정보안내기</p>\n          <h2 id=\"ebh-gap\">도착 시간을 알면 기다림이 달라집니다</h2>\n          <p class=\"ebh-description\">안내기가 알려주는 도착 시각에 맞춰<br class=\"ebh-desktop\"> 시민은 다음 이동을 준비합니다.</p>\n        </div>\n      </article>\n      <article class=\"ebh-scene ebh-limit\" aria-labelledby=\"ebh-limit\">\n        <div class=\"ebh-visual\"><img data-src=\"assets/ecobit-overhead-road-v8.webp\" alt=\"도시 정류장에서 굴착 현장과 전기 공사, 농촌 정류장으로 이어지는 길\" decoding=\"async\"></div>\n        <div class=\"ebh-copy\">\n          <p class=\"ebh-tag\">설치의 한계</p>\n          <h2 id=\"ebh-limit\">하지만 모든 곳에<br>설치할 수는 없습니다</h2>\n          <p class=\"ebh-description\">버스정보안내기를 세우려면 전기를 끌어와야 합니다.<br class=\"ebh-desktop\"> 그럴 수 없는 정류장도 있습니다.</p>\n        </div>\n      </article>\n      <article class=\"ebh-scene ebh-grid\" aria-labelledby=\"ebh-grid\">\n        <div class=\"ebh-visual\"><img data-src=\"assets/03-dig-v8.webp\" alt=\"보도를 파고 관로를 묻는 굴착기\" decoding=\"async\"></div>\n        <div class=\"ebh-copy\">\n          <p class=\"ebh-tag\">굴착과 전기 공사</p>\n          <h2 id=\"ebh-grid\">땅을 팔 수 없는 정류장</h2>\n          <p class=\"ebh-description\">지하 매설물이나 좁은 보도 때문에 굴착이 어려운 곳이 있습니다.<br>전기 공사에는 감전 위험도 따릅니다.</p>\n        </div>\n      </article>\n      <article class=\"ebh-scene ebh-read\" aria-labelledby=\"ebh-read\">\n        <div class=\"ebh-visual\"><img data-src=\"assets/05-village-v8.webp\" alt=\"해 뜨는 농촌 정류장에서 버스를 기다리는 어르신\" decoding=\"async\"></div>\n        <div class=\"ebh-copy\">\n          <p class=\"ebh-tag\">농어촌 마을</p>\n          <h2 id=\"ebh-read\">전기를 끌어오기 어려운 정류장</h2>\n          <p class=\"ebh-description\">안내기가 없는 이곳에서는<br class=\"ebh-desktop\"> 오늘도 버스가 올 길을 바라봅니다.</p>\n        </div>\n      </article>\n      <article class=\"ebh-scene ebh-solar\" aria-labelledby=\"ebh-solar\">\n        <div class=\"ebh-visual\"><img data-src=\"seq/pc/d_000.webp?v=3\" alt=\"농촌 정류장 너머 산등성이 위로 떠오르는 태양\" decoding=\"async\"></div>\n        <div class=\"ebh-copy\">\n          <p class=\"ebh-tag\">태양광 독립 전원</p>\n          <h2 id=\"ebh-solar\">그래서 우리는 하늘을 봤습니다</h2>\n          <p class=\"ebh-description\">정류장에도 닿는 햇빛을<br class=\"ebh-desktop\"> 버스 도착 정보를 전하는 에너지로.</p>\n        </div>\n      </article>\n      <article class=\"ebh-scene ebh-field\" aria-labelledby=\"ebh-field\">\n        <div class=\"ebh-visual\"><img data-src=\"seq/pc/d_060.webp?v=3\" alt=\"농촌 정류장에 설치된 태양광 버스정보안내기 ECOBIT\" decoding=\"async\"></div>\n        <div class=\"ebh-real\">\n          <figure>\n            <img data-src=\"assets/ecobit-install.webp\" alt=\"버스가 도착한 정류장에 설치된 ECOBIT 안내기\" decoding=\"async\">\n            <figcaption>실제 설치 사례</figcaption>\n          </figure>\n        </div>\n        <div class=\"ebh-copy\">\n          <p class=\"ebh-tag\">태양광 버스정보안내기</p>\n          <h2 id=\"ebh-field\" class=\"ebh-bi-heading\"><img data-src=\"assets/ecobit-mark.webp\" class=\"ebh-bi\" width=\"361\" height=\"181\" alt=\"ECOBIT\" decoding=\"async\"></h2>\n          <p class=\"ebh-answer\">전기를 끌어오는 굴착도,<br> 전기 공사도 없이 설치합니다.</p>\n          <p class=\"ebh-description\">외부 전력 없이 태양광으로 운영하고<br class=\"ebh-desktop\"> 저전력 전자종이로 도착 정보를 전합니다.</p>\n        </div>\n      </article>\n      <article class=\"ebh-scene ebh-display\" aria-labelledby=\"ebh-display\">\n        <div class=\"ebh-visual\"><img data-src=\"seq/pc/d_120.webp?v=3\" alt=\"노선 번호와 도착 예정 시간을 표시한 전자종이 안내 화면. 왼쪽은 한낮, 오른쪽은 한밤\" decoding=\"async\"><img class=\"ebh-half\" data-src=\"seq/pc/n_000.webp\" alt=\"\" decoding=\"async\"></div>\n        <div class=\"ebh-split\" aria-hidden=\"true\">\n          <span class=\"ebh-split-noon\">☀ 한낮</span><span class=\"ebh-split-grip\"><svg width=\"22\" height=\"14\" viewBox=\"0 0 22 14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 2 2 7l5 5M15 2l5 5-5 5\"/></svg></span><span class=\"ebh-split-night\">☾ 한밤</span>\n        </div>\n        <div class=\"ebh-copy\">\n          <p class=\"ebh-tag\">저전력 전자종이</p>\n          <h2 id=\"ebh-display\">한낮에도, 한밤에도 선명하게</h2>\n          <p class=\"ebh-description\">낮에는 햇빛 아래서도, 밤에는 화면 조명으로.<br class=\"ebh-desktop\"> 노선 번호와 도착 시간을 한눈에 확인하세요.</p>\n        </div>\n      </article>\n      <article class=\"ebh-scene ebh-inside\" aria-labelledby=\"ebh-inside\">\n        <div class=\"ebh-visual\"><img data-src=\"seq/pc/x_000.webp?v=1\" data-src-mo=\"seq/mo/x_000.webp?v=1\" alt=\"파란 옆면과 흰 테두리의 ECOBIT 전자종이 안내기\" decoding=\"async\"></div>\n        <div class=\"ebh-layers\" aria-hidden=\"true\"><svg></svg></div>\n        <div class=\"ebh-copy\">\n          <p class=\"ebh-tag\" lang=\"en\">Inside ECOBIT</p>\n          <h2 id=\"ebh-inside\">화면 하나를 이루는 세 가지</h2>\n        </div>\n        <ul class=\"ebh-parts\">\n          <li><i aria-hidden=\"true\">1</i><span lang=\"en\">E-Paper Display</span><b>전자종이 디스플레이</b></li>\n          <li><i aria-hidden=\"true\">2</i><span lang=\"en\">Front Light</span><b>프론트라이트</b></li>\n          <li><i aria-hidden=\"true\">3</i><span lang=\"en\">Base Glass</span><b>강화 유리</b></li>\n        </ul>\n      </article>\n      <article class=\"ebh-scene ebh-operations\" aria-labelledby=\"ebh-operations\">\n        <div class=\"ebh-visual\"><img data-src=\"seq/pc/n_030.webp?v=3\" alt=\"별이 뜬 밤, 화면 조명을 켠 ECOBIT\" decoding=\"async\"></div>\n        <div class=\"ebh-copy\">\n          <p class=\"ebh-tag\">초저전력 운영 · 1단 기준</p>\n          <h2 id=\"ebh-operations\" class=\"ebh-duration\" aria-label=\"최대 35일\"><span aria-hidden=\"true\">최대 <strong data-ebh-days>35</strong>일</span></h2>\n          <p class=\"ebh-description\">태양광으로 배터리를 다시 충전하지 못해도<br class=\"ebh-desktop\"> 운영을 이어갑니다.</p>\n        </div>\n      </article>\n      <article class=\"ebh-scene ebh-storm\" aria-labelledby=\"ebh-wind\">\n        <div class=\"ebh-visual\"><img data-src=\"seq/pc/s_050.webp?v=2\" alt=\"강풍에 벼가 눕는 빗속에서도 곧게 서 있는 ECOBIT 폴 하단\" decoding=\"async\"></div>\n        <div class=\"ebh-copy\">\n          <p class=\"ebh-tag\" lang=\"en\">Wind Load Design</p>\n          <h2 id=\"ebh-wind\">내풍압 설계</h2>\n        </div>\n      </article>\n      <article class=\"ebh-scene ebh-storm\" aria-labelledby=\"ebh-ip\">\n        <div class=\"ebh-visual\"><img data-src=\"seq/pc/s_075.webp?v=2\" alt=\"빗방울이 맺힌 ECOBIT 전자종이 디스플레이\" decoding=\"async\"></div>\n        <div class=\"ebh-copy\">\n          <p class=\"ebh-tag\" lang=\"en\">Water &amp; Dust Protection</p>\n          <h2 id=\"ebh-ip\">IP65 등급 방수·방진</h2>\n        </div>\n      </article>\n      <article class=\"ebh-scene ebh-storm\" aria-labelledby=\"ebh-rust\">\n        <div class=\"ebh-visual\"><img data-src=\"seq/pc/s_100.webp?v=2\" alt=\"눈 덮인 들판을 배경으로 한 ECOBIT 태양광 패널\" decoding=\"async\"></div>\n        <div class=\"ebh-copy\">\n          <p class=\"ebh-tag\" lang=\"en\">Corrosion-Resistant Material</p>\n          <h2 id=\"ebh-rust\">내부식성 소재</h2>\n        </div>\n      </article>\n      <article class=\"ebh-scene ebh-lineup\" aria-labelledby=\"ebh-lineup\">\n        <div class=\"ebh-models\">\n          <img data-src=\"assets/lineup-single-pc.webp?v=1\" data-src-mo=\"assets/lineup-single-mo.webp?v=1\" class=\"ebh-on\" alt=\"폴형 1단 ECOBIT\" decoding=\"async\">\n          <img data-src=\"assets/lineup-double-pc.webp?v=1\" data-src-mo=\"assets/lineup-double-mo.webp?v=1\" alt=\"화면이 두 면인 폴형 2단 ECOBIT\" decoding=\"async\">\n          <img data-src=\"assets/lineup-shelter-pc.webp?v=2\" data-src-mo=\"assets/lineup-shelter-mo.webp?v=2\" alt=\"버스 쉘터 기둥에 부착한 쉘터형 1단 ECOBIT\" decoding=\"async\">\n          <img data-src=\"assets/lineup-shelter2-pc.webp?v=1\" data-src-mo=\"assets/lineup-shelter2-mo.webp?v=1\" alt=\"버스 쉘터 기둥에 부착한, 화면이 두 면인 쉘터형 2단 ECOBIT\" decoding=\"async\">\n        </div>\n        <div class=\"ebh-copy\">\n          <p class=\"ebh-tag\" lang=\"en\">ECOBIT Lineup</p>\n          <h2 id=\"ebh-lineup\" tabindex=\"-1\">정류장에 맞춰 고르세요</h2>\n          <div class=\"ebh-kinds\">\n            <div class=\"ebh-pick\" role=\"group\" aria-label=\"설치 방식\">\n              <button type=\"button\" aria-pressed=\"true\">폴형</button>\n              <button type=\"button\" aria-pressed=\"false\">쉘터형</button>\n            </div>\n            <div class=\"ebh-pick\" role=\"group\" aria-label=\"화면 단수\">\n              <button type=\"button\" aria-pressed=\"true\">1단</button>\n              <button type=\"button\" aria-pressed=\"false\">2단</button>\n            </div>\n            <div class=\"ebh-notes\" aria-live=\"polite\">\n              <p><b>폴형 1단</b>화면 1면. 태양광 패널과 지주를 갖춘 기본형입니다.</p>\n              <p hidden><b>폴형 2단</b>화면 2면. 노선이 많은 정류장에 맞습니다.</p>\n              <p hidden><b>쉘터형 1단</b>화면 1면. 쉘터 기둥에 본체만 부착합니다.</p>\n              <p hidden><b>쉘터형 2단</b>화면 2면. 노선이 많은 쉘터에 맞습니다.</p>\n            </div>\n          </div>\n          <div class=\"ebh-actions\">\n            <a class=\"ebh-cta\" data-ebh-product href=\"https://www.ecobit.co.kr/products\">ECOBIT 제품 알아보기 <span aria-hidden=\"true\">↗</span></a>\n            <a class=\"ebh-cta ebh-cta-line\" data-ebh-inquiry href=\"https://www.ecobit.co.kr/contact\">도입 문의</a>\n          </div>\n        </div>\n      </article>\n    </div>\n    <svg class=\"ebh-callout\" aria-hidden=\"true\">\n      <path class=\"ebh-callout-line\" pathLength=\"1\"></path>\n      <g class=\"ebh-callout-mark\"><circle class=\"ebh-callout-halo\" r=\"25\"></circle><circle class=\"ebh-callout-ring\" r=\"16\"></circle><path d=\"M-6 0H6M0-6V6\"></path></g>\n    </svg>\n    <div class=\"ebh-top\">\n      <button class=\"ebh-still\" type=\"button\" aria-label=\"비와 눈 움직임 멈추기\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 12 12\" fill=\"currentColor\" aria-hidden=\"true\"><path class=\"ebh-still-on\" d=\"M2 1h3v10H2zM7 1h3v10H7z\"/><path class=\"ebh-still-off\" d=\"M2.5 1 11 6l-8.5 5z\"/></svg><span>움직임 멈추기</span></button>\n      <a class=\"ebh-skip\" href=\"#ebh-lineup\">건너뛰기 <span aria-hidden=\"true\">↘</span></a>\n      <a class=\"ebh-inquiry\" data-ebh-inquiry href=\"https://www.ecobit.co.kr/contact\">도입 문의</a>\n    </div>\n    <div class=\"ebh-bottom\">\n      <button class=\"ebh-next\" type=\"button\" aria-label=\"다음 장면\"><span class=\"ebh-arrow\" aria-hidden=\"true\">↓</span><span class=\"ebh-next-label\">스크롤로 보기</span></button>\n      <div class=\"ebh-chapters\" role=\"group\" aria-label=\"장면 바로가기\">\n        <span class=\"ebh-index\" aria-hidden=\"true\">01 / 14</span>\n        <button type=\"button\" aria-label=\"1. 정류장의 일상\" aria-current=\"step\"></button>\n        <button type=\"button\" aria-label=\"2. 버스정보안내기\"></button>\n        <button type=\"button\" aria-label=\"3. 설치의 한계\"></button>\n        <button type=\"button\" aria-label=\"4. 굴착과 전기 공사\"></button>\n        <button type=\"button\" aria-label=\"5. 농어촌 정류장\"></button>\n        <button type=\"button\" aria-label=\"6. 태양광 독립 전원\"></button>\n        <button type=\"button\" aria-label=\"7. ECOBIT\"></button>\n        <button type=\"button\" aria-label=\"8. 주야간 화면\"></button>\n        <button type=\"button\" aria-label=\"9. 화면의 구조\"></button>\n        <button type=\"button\" aria-label=\"10. 최대 35일 운영\"></button>\n        <button type=\"button\" aria-label=\"11. 내풍압 설계\"></button>\n        <button type=\"button\" aria-label=\"12. IP65 방수·방진\"></button>\n        <button type=\"button\" aria-label=\"13. 내부식성 소재\"></button>\n        <button type=\"button\" aria-label=\"14. 제품 라인업\"></button>\n      </div>\n    </div>\n  </div>\n  <div class=\"ebh-end\" id=\"ecobit-end\" tabindex=\"-1\" aria-label=\"ECOBIT 소개 끝\"></div>\n</section>\n";
+  const ecobitStory = "<section class=\"ebh\" data-ecobit aria-label=\"ECOBIT 버스정보안내기\">\n  <div class=\"ebh-stage\">\n    <div class=\"ebh-world\" aria-hidden=\"true\">\n      <img data-world-src=\"assets/ecobit-overhead-road-v8.webp\" alt=\"\" decoding=\"async\" fetchpriority=\"high\">\n      <span class=\"ebh-mist\"><i></i><i></i></span>\n      <img class=\"ebh-opening\" src=\"assets/01-wait.webp\" alt=\"\" decoding=\"async\" fetchpriority=\"high\">\n      <span class=\"ebh-dawn\"></span>\n      <span class=\"ebh-sunlight\"></span>\n      <span class=\"ebh-warmth\"></span>\n      <canvas class=\"ebh-seq\"></canvas>\n      <canvas class=\"ebh-reel\"></canvas>\n      <canvas class=\"ebh-weather\"></canvas>\n      <span class=\"ebh-seq-shade\"></span>\n    </div>\n    <div class=\"ebh-scenes\">\n      <article class=\"ebh-scene ebh-wait\" aria-labelledby=\"ebh-wait\">\n        <div class=\"ebh-visual\"><img src=\"assets/01-wait.webp\" alt=\"\" fetchpriority=\"high\" decoding=\"async\"></div>\n        <div class=\"ebh-copy\">\n          <p class=\"ebh-tag\">정류장</p>\n          <h1 id=\"ebh-wait\">버스는<br>언제 올까요?</h1>\n          <p class=\"ebh-description\">정류장에서의 1분은 유난히 깁니다.</p>\n        </div>\n      </article>\n      <article class=\"ebh-scene ebh-gap\" aria-labelledby=\"ebh-gap\">\n        <div class=\"ebh-visual\"><img data-src=\"assets/02-bus-v8.webp\" alt=\"흐린 아침, 정류장으로 들어오는 버스\" decoding=\"async\"></div>\n        <div class=\"ebh-copy\">\n          <p class=\"ebh-tag\">버스정보안내기</p>\n          <h2 id=\"ebh-gap\">도착 시간을 알면 기다림이 달라집니다</h2>\n          <p class=\"ebh-description\">안내기가 알려주는 도착 시각에 맞춰<br class=\"ebh-desktop\"> 시민은 다음 이동을 준비합니다.</p>\n        </div>\n      </article>\n      <article class=\"ebh-scene ebh-limit\" aria-labelledby=\"ebh-limit\">\n        <div class=\"ebh-visual\"><img data-src=\"assets/ecobit-overhead-road-v8.webp\" alt=\"도시 정류장에서 굴착 현장과 전기 공사, 농촌 정류장으로 이어지는 길\" decoding=\"async\"></div>\n        <div class=\"ebh-copy\">\n          <p class=\"ebh-tag\">설치의 한계</p>\n          <h2 id=\"ebh-limit\">하지만 모든 곳에<br>설치할 수는 없습니다</h2>\n          <p class=\"ebh-description\">버스정보안내기를 세우려면 전기를 끌어와야 합니다.<br class=\"ebh-desktop\"> 그럴 수 없는 정류장도 있습니다.</p>\n        </div>\n      </article>\n      <article class=\"ebh-scene ebh-grid\" aria-labelledby=\"ebh-grid\">\n        <div class=\"ebh-visual\"><img data-src=\"assets/03-dig-v8.webp\" alt=\"보도를 파고 관로를 묻는 굴착기\" decoding=\"async\"></div>\n        <div class=\"ebh-copy\">\n          <p class=\"ebh-tag\">굴착과 전기 공사</p>\n          <h2 id=\"ebh-grid\">땅을 팔 수 없는 정류장</h2>\n          <p class=\"ebh-description\">지하 매설물이나 좁은 보도 때문에 굴착이 어려운 곳이 있습니다.<br>전기 공사에는 감전 위험도 따릅니다.</p>\n        </div>\n      </article>\n      <article class=\"ebh-scene ebh-read\" aria-labelledby=\"ebh-read\">\n        <div class=\"ebh-visual\"><img data-src=\"assets/05-village-v8.webp\" alt=\"해 뜨는 농촌 정류장에서 버스를 기다리는 어르신\" decoding=\"async\"></div>\n        <div class=\"ebh-copy\">\n          <p class=\"ebh-tag\">농어촌 마을</p>\n          <h2 id=\"ebh-read\">전기를 끌어오기 어려운 정류장</h2>\n          <p class=\"ebh-description\">안내기가 없는 이곳에서는<br class=\"ebh-desktop\"> 오늘도 버스가 올 길을 바라봅니다.</p>\n        </div>\n      </article>\n      <article class=\"ebh-scene ebh-solar\" aria-labelledby=\"ebh-solar\">\n        <div class=\"ebh-visual\"><img data-src=\"seq/pc/d_000.webp?v=3\" alt=\"농촌 정류장 너머 산등성이 위로 떠오르는 태양\" decoding=\"async\"></div>\n        <div class=\"ebh-copy\">\n          <p class=\"ebh-tag\">태양광 독립 전원</p>\n          <h2 id=\"ebh-solar\">그래서 우리는 하늘을 봤습니다</h2>\n          <p class=\"ebh-description\">정류장에도 닿는 햇빛을<br class=\"ebh-desktop\"> 버스 도착 정보를 전하는 에너지로.</p>\n        </div>\n      </article>\n      <article class=\"ebh-scene ebh-field\" aria-labelledby=\"ebh-field\">\n        <div class=\"ebh-visual\"><img data-src=\"seq/pc/d_060.webp?v=3\" alt=\"농촌 정류장에 설치된 태양광 버스정보안내기 ECOBIT\" decoding=\"async\"></div>\n        <div class=\"ebh-real\">\n          <figure>\n            <img data-src=\"assets/ecobit-install.webp\" alt=\"버스가 도착한 정류장에 설치된 ECOBIT 안내기\" decoding=\"async\">\n            <figcaption>실제 설치 사례</figcaption>\n          </figure>\n        </div>\n        <div class=\"ebh-copy\">\n          <p class=\"ebh-tag\">태양광 버스정보안내기</p>\n          <h2 id=\"ebh-field\" class=\"ebh-bi-heading\"><img data-src=\"assets/ecobit-mark.webp\" class=\"ebh-bi\" width=\"361\" height=\"181\" alt=\"ECOBIT\" decoding=\"async\"></h2>\n          <p class=\"ebh-answer\">전기를 끌어오는 굴착도,<br> 전기 공사도 없이 설치합니다.</p>\n          <p class=\"ebh-description\">외부 전력 없이 태양광으로 운영하고<br class=\"ebh-desktop\"> 저전력 전자종이로 도착 정보를 전합니다.</p>\n        </div>\n      </article>\n      <article class=\"ebh-scene ebh-display\" aria-labelledby=\"ebh-display\">\n        <div class=\"ebh-visual\"><img data-src=\"seq/pc/d_120.webp?v=3\" alt=\"노선 번호와 도착 예정 시간을 표시한 전자종이 안내 화면. 왼쪽은 한낮, 오른쪽은 한밤\" decoding=\"async\"><img class=\"ebh-half\" data-src=\"seq/pc/n_000.webp\" alt=\"\" decoding=\"async\"></div>\n        <div class=\"ebh-split\" aria-hidden=\"true\">\n          <span class=\"ebh-split-noon\">☀ 한낮</span><span class=\"ebh-split-grip\"><svg width=\"22\" height=\"14\" viewBox=\"0 0 22 14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 2 2 7l5 5M15 2l5 5-5 5\"/></svg></span><span class=\"ebh-split-night\">☾ 한밤</span>\n        </div>\n        <div class=\"ebh-copy\">\n          <p class=\"ebh-tag\">저전력 전자종이</p>\n          <h2 id=\"ebh-display\">한낮에도, 한밤에도 선명하게</h2>\n          <p class=\"ebh-description\">낮에는 햇빛 아래서도, 밤에는 화면 조명으로.<br class=\"ebh-desktop\"> 노선 번호와 도착 시간을 한눈에 확인하세요.</p>\n        </div>\n      </article>\n      <article class=\"ebh-scene ebh-inside\" aria-labelledby=\"ebh-inside\">\n        <div class=\"ebh-visual\"><img data-src=\"seq/pc/x_000.webp?v=1\" data-src-mo=\"seq/mo/x_000.webp?v=1\" alt=\"파란 옆면과 흰 테두리의 ECOBIT 전자종이 안내기\" decoding=\"async\"></div>\n        <div class=\"ebh-layers\" aria-hidden=\"true\"><svg></svg></div>\n        <div class=\"ebh-copy\">\n          <p class=\"ebh-tag\" lang=\"en\">Inside ECOBIT</p>\n          <h2 id=\"ebh-inside\">화면 하나를 이루는 세 가지</h2>\n        </div>\n        <ul class=\"ebh-parts\">\n          <li><i aria-hidden=\"true\">1</i><span lang=\"en\">E-Paper Display</span><b>전자종이 디스플레이</b></li>\n          <li><i aria-hidden=\"true\">2</i><span lang=\"en\">Front Light</span><b>프론트라이트</b></li>\n          <li><i aria-hidden=\"true\">3</i><span lang=\"en\">Base Glass</span><b>강화 유리</b></li>\n        </ul>\n      </article>\n      <article class=\"ebh-scene ebh-operations\" aria-labelledby=\"ebh-operations\">\n        <div class=\"ebh-visual\"><img data-src=\"seq/pc/n_030.webp?v=3\" alt=\"별이 뜬 밤, 화면 조명을 켠 ECOBIT\" decoding=\"async\"></div>\n        <div class=\"ebh-copy\">\n          <p class=\"ebh-tag\">초저전력 운영 · 1단 기준</p>\n          <h2 id=\"ebh-operations\" class=\"ebh-duration\" aria-label=\"최대 35일\"><span aria-hidden=\"true\">최대 <strong data-ebh-days>35</strong>일</span></h2>\n          <p class=\"ebh-description\">태양광으로 배터리를 다시 충전하지 못해도<br class=\"ebh-desktop\"> 운영을 이어갑니다.</p>\n        </div>\n      </article>\n      <article class=\"ebh-scene ebh-storm\" aria-labelledby=\"ebh-wind\">\n        <div class=\"ebh-visual\"><img data-src=\"seq/pc/s_050.webp?v=2\" alt=\"강풍에 벼가 눕는 빗속에서도 곧게 서 있는 ECOBIT 폴 하단\" decoding=\"async\"></div>\n        <div class=\"ebh-copy\">\n          <p class=\"ebh-tag\" lang=\"en\">Wind Load Design</p>\n          <h2 id=\"ebh-wind\">내풍압 설계</h2>\n        </div>\n      </article>\n      <article class=\"ebh-scene ebh-storm\" aria-labelledby=\"ebh-ip\">\n        <div class=\"ebh-visual\"><img data-src=\"seq/pc/s_075.webp?v=2\" alt=\"빗방울이 맺힌 ECOBIT 전자종이 디스플레이\" decoding=\"async\"></div>\n        <div class=\"ebh-copy\">\n          <p class=\"ebh-tag\" lang=\"en\">Water &amp; Dust Protection</p>\n          <h2 id=\"ebh-ip\">IP65 등급 방수·방진</h2>\n        </div>\n      </article>\n      <article class=\"ebh-scene ebh-storm\" aria-labelledby=\"ebh-rust\">\n        <div class=\"ebh-visual\"><img data-src=\"seq/pc/s_100.webp?v=2\" alt=\"눈 덮인 들판을 배경으로 한 ECOBIT 태양광 패널\" decoding=\"async\"></div>\n        <div class=\"ebh-copy\">\n          <p class=\"ebh-tag\" lang=\"en\">Corrosion-Resistant Material</p>\n          <h2 id=\"ebh-rust\">내부식성 소재</h2>\n        </div>\n      </article>\n      <article class=\"ebh-scene ebh-lineup\" aria-labelledby=\"ebh-lineup\">\n        <div class=\"ebh-models\">\n          <img data-src=\"assets/lineup-single-pc.webp?v=1\" data-src-mo=\"assets/lineup-single-mo.webp?v=1\" class=\"ebh-on\" alt=\"폴형 1단 ECOBIT\" decoding=\"async\">\n          <img data-src=\"assets/lineup-double-pc.webp?v=1\" data-src-mo=\"assets/lineup-double-mo.webp?v=1\" alt=\"화면이 두 면인 폴형 2단 ECOBIT\" decoding=\"async\">\n          <img data-src=\"assets/lineup-shelter-pc.webp?v=2\" data-src-mo=\"assets/lineup-shelter-mo.webp?v=2\" alt=\"버스 쉘터 기둥에 부착한 쉘터형 1단 ECOBIT\" decoding=\"async\">\n          <img data-src=\"assets/lineup-shelter2-pc.webp?v=1\" data-src-mo=\"assets/lineup-shelter2-mo.webp?v=1\" alt=\"버스 쉘터 기둥에 부착한, 화면이 두 면인 쉘터형 2단 ECOBIT\" decoding=\"async\">\n        </div>\n        <div class=\"ebh-copy\">\n          <p class=\"ebh-tag\" lang=\"en\">ECOBIT Lineup</p>\n          <h2 id=\"ebh-lineup\" tabindex=\"-1\">정류장에 맞춰 고르세요</h2>\n          <div class=\"ebh-kinds\">\n            <div class=\"ebh-pick\" role=\"group\" aria-label=\"설치 방식\">\n              <button type=\"button\" aria-pressed=\"true\">폴형</button>\n              <button type=\"button\" aria-pressed=\"false\">쉘터형</button>\n            </div>\n            <div class=\"ebh-pick\" role=\"group\" aria-label=\"화면 단수\">\n              <button type=\"button\" aria-pressed=\"true\">1단</button>\n              <button type=\"button\" aria-pressed=\"false\">2단</button>\n            </div>\n            <div class=\"ebh-notes\" aria-live=\"polite\">\n              <p><b>폴형 1단</b>화면 1면. 태양광 패널과 지주를 갖춘 기본형입니다.</p>\n              <p hidden><b>폴형 2단</b>화면 2면. 노선이 많은 정류장에 맞습니다.</p>\n              <p hidden><b>쉘터형 1단</b>화면 1면. 쉘터 기둥에 본체만 부착합니다.</p>\n              <p hidden><b>쉘터형 2단</b>화면 2면. 노선이 많은 쉘터에 맞습니다.</p>\n            </div>\n          </div>\n          <div class=\"ebh-actions\">\n            <a class=\"ebh-cta\" data-ebh-product href=\"https://www.ecobit.co.kr/products\">ECOBIT 제품 알아보기 <span aria-hidden=\"true\">↗</span></a>\n            <a class=\"ebh-cta ebh-cta-line\" data-ebh-inquiry href=\"https://www.ecobit.co.kr/contact\">도입 문의</a>\n          </div>\n        </div>\n      </article>\n    </div>\n    <svg class=\"ebh-callout\" aria-hidden=\"true\">\n      <path class=\"ebh-callout-line\" pathLength=\"1\"></path>\n      <g class=\"ebh-callout-mark\"><circle class=\"ebh-callout-halo\" r=\"25\"></circle><circle class=\"ebh-callout-ring\" r=\"16\"></circle><path d=\"M-6 0H6M0-6V6\"></path></g>\n    </svg>\n    <div class=\"ebh-top\">\n      <button class=\"ebh-still\" type=\"button\" aria-label=\"배경 움직임 멈추기\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 12 12\" fill=\"currentColor\" aria-hidden=\"true\"><path class=\"ebh-still-on\" d=\"M2 1h3v10H2zM7 1h3v10H7z\"/><path class=\"ebh-still-off\" d=\"M2.5 1 11 6l-8.5 5z\"/></svg><span>움직임 멈추기</span></button>\n      <a class=\"ebh-skip\" href=\"#ebh-lineup\">건너뛰기 <span aria-hidden=\"true\">↘</span></a>\n      <a class=\"ebh-inquiry\" data-ebh-inquiry href=\"https://www.ecobit.co.kr/contact\">도입 문의</a>\n    </div>\n    <div class=\"ebh-bottom\">\n      <button class=\"ebh-next\" type=\"button\" aria-label=\"다음 장면\"><span class=\"ebh-arrow\" aria-hidden=\"true\">↓</span><span class=\"ebh-next-label\">스크롤로 보기</span></button>\n      <div class=\"ebh-chapters\" role=\"group\" aria-label=\"장면 바로가기\">\n        <span class=\"ebh-index\" aria-hidden=\"true\">01 / 14</span>\n        <button type=\"button\" aria-label=\"1. 정류장의 일상\" aria-current=\"step\"></button>\n        <button type=\"button\" aria-label=\"2. 버스정보안내기\"></button>\n        <button type=\"button\" aria-label=\"3. 설치의 한계\"></button>\n        <button type=\"button\" aria-label=\"4. 굴착과 전기 공사\"></button>\n        <button type=\"button\" aria-label=\"5. 농어촌 정류장\"></button>\n        <button type=\"button\" aria-label=\"6. 태양광 독립 전원\"></button>\n        <button type=\"button\" aria-label=\"7. ECOBIT\"></button>\n        <button type=\"button\" aria-label=\"8. 주야간 화면\"></button>\n        <button type=\"button\" aria-label=\"9. 화면의 구조\"></button>\n        <button type=\"button\" aria-label=\"10. 최대 35일 운영\"></button>\n        <button type=\"button\" aria-label=\"11. 내풍압 설계\"></button>\n        <button type=\"button\" aria-label=\"12. IP65 방수·방진\"></button>\n        <button type=\"button\" aria-label=\"13. 내부식성 소재\"></button>\n        <button type=\"button\" aria-label=\"14. 제품 라인업\"></button>\n      </div>\n    </div>\n  </div>\n  <div class=\"ebh-end\" id=\"ecobit-end\" tabindex=\"-1\" aria-label=\"ECOBIT 소개 끝\"></div>\n</section>\n";
   const script = document.currentScript;
   const assetBase = new URL("./", script.src);
   const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -32,10 +32,14 @@
   // start를 넘으면 숫자가 올라가기 시작하고, 제목이 사라진 reset 아래로 되돌아가면 다시 준비합니다.
   const countUp = { start: 1.146, reset: 1.120, duration: 1500, to: 35 };
   const motionDistance = 6;
-  // 분해 장면부터 라인업까지: 스크롤이 임계점을 넘으면 카메라가 스스로 다음 장면까지 이동하고, 도착하면 멈춥니다.
-  // lead: 낮·밤 장면이 끝나고 첫 이동이 시작되기까지, length: 장면마다 머무는 스크롤 길이, back: 되돌아갈 때의 여유(화면 높이의 배수)
+  // 낮·밤 비교 장면부터 라인업까지: 스크롤이 임계점을 넘으면 카메라가 스스로 다음 장면까지 이동하고, 도착하면 멈춥니다.
+  // lead: 제품 장면이 끝나고 첫 이동이 시작되기까지, length: 장면마다 머무는 스크롤 길이, back: 되돌아갈 때의 여유(화면 높이의 배수)
   // travel: 이동 시간, dwell: 빠르게 넘겨도 제목을 읽을 수 있게 머무는 최소 시간(ms)
-  const auto = { first: 8, lead: .12, length: .75, back: .10, travel: [2850, 3000, 2600, 2300, 2300, 1500], dwell: 900 };
+  // noon: 첫 이동의 [시간, 진행률]. 제품 화면으로 다가가 한낮을 잠깐 보여 준 뒤, 밤이 밀려 들어와 가운데에서 멈춥니다.
+  const auto = {
+    first: 7, lead: .12, length: .75, back: .10, travel: [3500, 2850, 3000, 2600, 2300, 2300, 1500], dwell: 900,
+    noon: [[0, .751], [.15, .795], [.62, .868], [.72, .872], [1, .907]],
+  };
   const holdBands = [];
   for (const { rest, hold, reach } of shots.slice(0, auto.first)) {
     const last = holdBands.at(-1) ?? { rest: 0, end: 0 };
@@ -303,6 +307,13 @@
       }
       return true;
     }
+    // 제품에서 화면까지 다가가는 프레임과 밤 화면이 모두 도착했는지
+    function noonReady() {
+      const arrived = (image) => ready(image) || image?.lost;
+      if (!arrived(night[0])) return false;
+      for (let index = Math.floor((set.day - 1) / 2); index < set.day; index += 1) if (!arrived(day[index])) return false;
+      return true;
+    }
     // 화면 안에서 3D 해가 보이는 위치(px)
     function sunAt(width, height) {
       const scale = Math.max(width / set.width, height / set.height);
@@ -322,7 +333,7 @@
         (height - set.height * scale) * set.focus[1] + set.height * scale * y,
       ];
     }
-    return { start, startStorm, stormReady, anchorAt, resize, draw, drawStorm, swaying, sunAt, focus: () => set.focus[0] };
+    return { start, startStorm, stormReady, noonReady, anchorAt, resize, draw, drawStorm, swaying, sunAt, focus: () => set.focus[0] };
   }
 
   // 분해 장면. 자동 이동의 진행률에 따라 필름(reel)을 넘기고, 도착하면 전자종이가 앞으로 나온 뒤 부품 이름을 붙인 채 멈춥니다.
@@ -596,6 +607,7 @@
     const end = root.querySelector(".ebh-end");
     const field = root.querySelector(".ebh-field");
     const days = root.querySelector("[data-ebh-days]");
+    const operations = days.closest(".ebh-scene");
     const canvas = root.querySelector(".ebh-seq");
     const grip = root.querySelector(".ebh-split");
     const world = root.querySelector("[data-world-src]");
@@ -622,14 +634,14 @@
     let kept = { on: false, scene: 0, distance: 0 };
     let laid = "";
     let laidHeight = 0;
-    // 자동 이동 상태. goal: 스크롤이 가리키는 장면(0 = 낮·밤 비교), at: 지금 멈춰 있는 장면, leg: 진행 중인 이동
+    // 자동 이동 상태. goal: 스크롤이 가리키는 장면(0 = 제품이 처음 나오는 장면, 1 = 낮·밤 비교, 2 = 분해), at: 지금 멈춰 있는 장면, leg: 진행 중인 이동
     const ride = { goal: 0, at: 0, leg: null, since: -1e6, value: null, speed: 0, rate: 1 };
     const stops = holdBands.slice(auto.first - 1).map(band => band.rest);
     const callout = root.querySelector(".ebh-callout");
     const calloutLine = callout.querySelector(".ebh-callout-line");
     const calloutMark = callout.querySelector(".ebh-callout-mark");
     const firstStorm = scenes.findIndex(scene => scene.classList.contains("ebh-storm"));
-    // 자동 이동 구간에서 악천후보다 앞에 있는 장면 수(분해, 35일)
+    // 자동 이동 구간에서 악천후보다 앞에 있는 장면 수(낮·밤 비교, 분해, 35일)
     const calm = firstStorm - auto.first;
     const weather = createWeather(root.querySelector(".ebh-weather"));
     const frames = createSequence(canvas, () => schedule());
@@ -649,6 +661,60 @@
       notes.forEach((note, at) => { note.hidden = at !== chosen; });
     })));
     root.style.setProperty("--ebh-top", `${offset}px`);
+
+    // ── 글자 등장 ── 제목은 한 줄씩 밀려 올라오고 설명이 뒤따릅니다. 순서와 시간은 ecobit.css의 "글자 등장"에서 정합니다.
+    // 배경이 이미 크게 움직이는 악천후 장면은 빼서, 그 장면의 글자는 스크롤을 따라 차분히 나타납니다.
+    const telling = new Set(scenes.filter(scene => !scene.classList.contains("ebh-storm")));
+    // 페이지가 이미 화면에 나온 뒤라면 첫 장면의 글자를 숨겼다가 다시 띄우지 않습니다.
+    let greeted = root.classList.contains("ebh-embed") || !performance.getEntriesByType("paint").length;
+    const wrap = (...content) => {
+      const word = document.createElement("span");
+      const inner = document.createElement("span");
+      word.className = "ebh-word";
+      inner.append(...content);
+      word.append(inner);
+      return word;
+    };
+    for (const scene of telling) {
+      scene.classList.add("ebh-tell");
+      for (const text of scene.querySelectorAll("h1, h2, .ebh-answer")) {
+        // 로고와 올라가는 숫자는 나누지 않고 통째로 움직입니다.
+        if (text.querySelector("img, [data-ebh-days]")) {
+          const whole = wrap(...text.childNodes);
+          whole.classList.add("ebh-whole");
+          text.append(whole);
+          continue;
+        }
+        if (text.matches("h1, h2")) text.setAttribute("aria-label", [...text.childNodes].map(node => node.textContent.trim()).filter(Boolean).join(" "));
+        for (const node of [...text.childNodes]) {
+          if (node.nodeType !== Node.TEXT_NODE) continue;
+          node.replaceWith(...node.data.split(/(\s+)/).filter(Boolean).map(part => part.trim() ? wrap(part) : " "));
+        }
+      }
+    }
+
+    // 화면 폭에 따라 줄이 바뀌므로 단어마다 몇째 줄인지 다시 셉니다.
+    function countLines() {
+      for (const scene of telling) {
+        for (const text of scene.querySelectorAll("h1, h2, .ebh-answer")) {
+          let line = -1;
+          let last = -Infinity;
+          for (const word of text.querySelectorAll(".ebh-word")) {
+            if (word.offsetTop > last + 4) { line += 1; last = word.offsetTop; }
+            word.style.setProperty("--line", line);
+          }
+          text.parentElement.style.setProperty("--lines", Math.max(0, line));
+        }
+      }
+    }
+
+    // 한 장면은 화면에 있는 동안 한 번만 말합니다. 되돌아온 장면은 이미 읽었으므로 기다리지 않고 바로 보여 줍니다.
+    function tell(index, seenBefore = false) {
+      const scene = scenes[index];
+      if (!telling.has(scene) || scene.matches(".ebh-told, .ebh-shown")) return;
+      scene.classList.add(seenBefore || !greeted && index === 0 ? "ebh-shown" : "ebh-told");
+      greeted = true;
+    }
 
     function load(index, lazy = false) {
       for (const image of images[index] ?? []) {
@@ -704,6 +770,15 @@
       stage.style.setProperty("--world-x", `${panX}px`);
       stage.style.setProperty("--world-y", `${panY}px`);
       stage.style.setProperty("--world-zoom", zoom);
+      // 멈춰 있는 동안 카메라가 다가갔다 물러나는 중심: 앞쪽은 피사체, 일출은 해, 7번은 제품. 8번부터는 멈춥니다.
+      const arrive = smooth(ramp(progress, .690, .745));
+      const eyeX = mix(mix(width * focus, sunX, lock), width * frames.focus(), arrive);
+      const eyeY = mix(mix(height * (mobile ? .42 : .53), sunY, lock), height * (mobile ? .3 : .45), arrive);
+      stage.style.setProperty("--eye-x", `${eyeX.toFixed(1)}px`);
+      stage.style.setProperty("--eye-y", `${eyeY.toFixed(1)}px`);
+      stage.style.setProperty("--warm", (smooth(ramp(progress, .50, .555)) * (1 - smooth(ramp(progress, .655, .690)))).toFixed(3));
+      stage.classList.toggle("ebh-lively", progress < .77);
+      stage.classList.toggle("ebh-misty", progress > .10 && progress < .645);
       const opening = smooth(ramp(progress, .014, .118));
       stage.style.setProperty("--opening-opacity", 1 - opening);
       stage.style.setProperty("--opening-zoom", mix(1.28, 1.02, smooth(ramp(progress, 0, .14))));
@@ -748,7 +823,7 @@
       const shown = progress > .585 && frames.draw(track(dayTrack, progress), track(nightTrack, progress), split);
       stage.style.setProperty("--seq", shown ? smooth(ramp(progress, .596, .612)) : 0);
       stage.style.setProperty("--split", `${split * 100}%`);
-      stage.style.setProperty("--split-show", smooth(ramp(progress, 0.885, 0.906)) * (1 - smooth(ramp(progress, 0.908, 0.914))));
+      stage.style.setProperty("--split-show", smooth(ramp(progress, 0.872, 0.880)) * (1 - smooth(ramp(progress, 0.908, 0.914))));
       grip.classList.toggle("ebh-ready", comparing);
       field.style.setProperty("--install", smooth(ramp(progress, 0.718, 0.746)) * (1 - smooth(ramp(progress, 0.762, 0.79))));
     }
@@ -839,8 +914,9 @@
       if (ride.goal !== ride.at) { frames.start(); frames.startStorm(); }
       const depart = (to, time) => {
         // 필름의 프레임에는 가속과 감속이 이미 담겨 있어, 앞으로 갈 때는 일정한 속도로 넘깁니다.
-        const even = to > ride.at && to <= calm && !ride.leg && !ride.speed;
-        ride.leg = { to, even, back: ride.leg ? ride.leg.to : ride.at, elapsed: 0, time, value: ride.value ?? stops[ride.at], speed: ride.speed / ride.rate };
+        const even = to > ride.at && to > 1 && to <= calm && !ride.leg && !ride.speed;
+        const noon = to === 1 && ride.at === 0 && !ride.leg && !ride.speed && Math.abs((ride.value ?? stops[0]) - stops[0]) < .001;
+        ride.leg = { to, even, noon, back: ride.leg ? ride.leg.to : ride.at, elapsed: 0, time, value: ride.value ?? stops[ride.at], speed: ride.speed / ride.rate };
       };
       if (ride.leg) {
         const { to, back } = ride.leg;
@@ -851,26 +927,29 @@
         const t = clamp(leg.elapsed / leg.time, 0, 1);
         const span = stops[leg.to] - leg.value;
         const push = clamp(leg.speed * leg.time, -3 * Math.abs(span), 3 * Math.abs(span));
-        ride.value = leg.even ? leg.value + span * t : leg.value + span * smooth(t) + push * t * (1 - t) ** 2;
-        ride.speed = ride.rate * (leg.even ? span / leg.time : (span * 6 * t * (1 - t) + push * (1 - t) * (1 - 3 * t)) / leg.time);
+        ride.value = leg.noon ? track(auto.noon, t) : leg.even ? leg.value + span * t : leg.value + span * smooth(t) + push * t * (1 - t) ** 2;
+        ride.speed = leg.noon ? (track(auto.noon, Math.min(1, t + .01)) - ride.value) / .01 / leg.time * ride.rate : ride.rate * (leg.even ? span / leg.time : (span * 6 * t * (1 - t) + push * (1 - t) * (1 - 3 * t)) / leg.time);
         if (t === 1) Object.assign(ride, { at: leg.to, leg: null, since: now, value: stops[leg.to], speed: 0 });
       } else if (ride.goal !== ride.at) {
         const lag = Math.abs(ride.goal - ride.at);
         const forward = ride.goal > ride.at;
         // 분해 장면에서는 부품 이름이 모두 붙은 다음에 떠납니다.
-        const free = ride.at === 1 && forward ? layers.finished(lag > 1 ? 0 : inside.linger) : now - ride.since >= (forward ? lag > 1 ? 120 : auto.dwell : 0);
+        // 멀리서 빠르게 넘어왔으면 카메라가 제품 앞에 도착한 다음 출발합니다.
+        const story = ride.at === 0 && ride.value === null ? storyProgress(distance) : null;
+        if (story !== null && story < stops[0] - .002) { schedule(); return story; }
+        const free = ride.at === 2 && forward ? layers.finished(lag > 1 ? 0 : inside.linger) : now - ride.since >= (forward ? lag > 1 ? 120 : auto.dwell : 0);
         if (free) {
           const to = ride.at + Math.sign(ride.goal - ride.at);
           // 인터넷이 느려 프레임이 덜 왔으면 최대 2초까지 기다렸다가 출발합니다.
           const span = [0, ...storm.stops.map(stop => stop[1]), 1];
           ride.held ??= now;
-          const arrived = to <= calm ? layers.enough(to === calm) : frames.stormReady(span[ride.at - calm], span[to - calm]);
+          const arrived = to <= 1 ? frames.noonReady() : to <= calm ? layers.enough(to === calm) : frames.stormReady(span[ride.at - calm], span[to - calm]);
           if (now - ride.held < 2000 / ride.rate && !arrived) { schedule(); return ride.value ?? stops[ride.at]; }
           ride.held = null;
           depart(to, auto.travel[Math.max(to, ride.at) - 1] * (forward ? 1 : .75));
         }
       } else if (ride.at === 0) {
-        // 낮·밤 장면으로 돌아오면 다시 스크롤을 그대로 따라갑니다.
+        // 제품 장면으로 돌아오면 다시 스크롤을 그대로 따라갑니다.
         const story = storyProgress(distance);
         if (ride.value === null || Math.abs(ride.value - story) < .002) { ride.value = null; return story; }
         ride.value += (story - ride.value) * (1 - Math.exp(-Math.min(now - clock, 64) / 120));
@@ -887,9 +966,31 @@
       kept = { on: bounds.top <= offset + 1 && scene >= 0, scene: Math.max(0, scene), distance: 0 };
     }
 
+    // 멈춰 있으면 카메라가 아주 천천히 다가갔다 물러나고, 스크롤하면 제자리로 돌아온 뒤 움직임을 완전히 뗍니다.
+    // 배경 전체에 움직임을 계속 걸어 두면 스크롤 중 새 그림이 뜰 때마다 크게 멈칫합니다.
+    const breath = { move: null, resting: false, timer: 0 };
+    const backdrop = root.querySelector(".ebh-world");
+    function breathe(on) {
+      const from = breath.move ? getComputedStyle(backdrop).transform : "none";
+      breath.move?.cancel();
+      breath.resting = on;
+      breath.move = on
+        ? backdrop.animate([{ transform: from }, { transform: "scale(1.035)" }], { duration: 10000, easing: "ease-in-out", direction: "alternate", iterations: Infinity })
+        : from === "none" ? null : backdrop.animate([{ transform: from }, { transform: "none" }], { duration: 900, easing: "cubic-bezier(.23, 1, .32, 1)" });
+      const move = breath.move;
+      if (!on && move) move.onfinish = () => { if (breath.move === move) breath.move = null; };
+    }
+    function rest() {
+      if (!breath.resting && !still && seen && !ride.leg && ride.goal === ride.at && root.classList.contains("ebh-continuous") && stage.classList.contains("ebh-lively")) breathe(true);
+    }
+    function wake() {
+      clearTimeout(breath.timer);
+      if (breath.resting) breathe(false);
+    }
+
     function update() {
       frame = 0;
-      if (!root.classList.contains("ebh-animated")) { remember(); return; }
+      if (!root.classList.contains("ebh-animated")) { wake(); remember(); return; }
       const bounds = root.getBoundingClientRect();
       const height = stage.clientHeight;
       if (!height) return;
@@ -902,8 +1003,14 @@
       const jump = eased === null || !inView;
       if (jump) eased = target;
       else eased += (target - eased) * (1 - Math.exp(-Math.min(now - clock, 64) / 105));
-      if (Math.abs(target - eased) < .0006) eased = target;
-      else schedule();
+      if (Math.abs(target - eased) < .0006) {
+        eased = target;
+        clearTimeout(breath.timer);
+        breath.timer = setTimeout(rest, 250);
+      } else {
+        wake();
+        schedule();
+      }
       const progress = autoplay(target, eased, now, jump);
       clock = now;
       const base = shots.findLastIndex(shot => progress >= shot.enter);
@@ -920,15 +1027,25 @@
       for (const index of visible) {
         if (index === base || (index === previous && transition < 1)) continue;
         scenes[index].removeAttribute("data-visible");
+        scenes[index].classList.remove("ebh-told", "ebh-shown");
         visible.delete(index);
       }
       if (transition < 1) {
         load(previous);
         const fadeOut = smooth(ramp(transition, 0.04, 0.50));
-        draw(previous, progress, 1, 1 - fadeOut, -12 * fadeOut, 0);
+        tell(previous, true);
+        // 카메라가 앞으로 나아가며 글자 옆을 지나갑니다. 악천후 장면은 지시선이 제목을 따라가므로 위로만 사라집니다.
+        const passing = telling.has(scenes[previous]);
+        draw(previous, progress, 1, 1 - fadeOut, passing ? 0 : -12 * fadeOut, 0, passing ? fadeOut : 0);
       }
-      const fadeIn = smooth(ramp(transition, 0.48, 0.89));
-      draw(base, progress, blend, fadeIn, 14 * (1 - fadeIn), 1);
+      if (telling.has(scenes[base])) {
+        // 등장은 글자가 스스로 하고, 여기서는 되돌아갈 때 사라지는 것만 맡습니다.
+        draw(base, progress, blend, smooth(ramp(transition, 0.46, 0.60)), 0, 1);
+        if (transition >= .5 && inView) tell(base);
+      } else {
+        const fadeIn = smooth(ramp(transition, 0.48, 0.89));
+        draw(base, progress, blend, fadeIn, 14 * (1 - fadeIn), 1);
+      }
       if (root.classList.contains("ebh-continuous")) moveWorld(progress);
       if (!counting && progress >= countUp.start) runCount();
       else if (counting && progress < countUp.reset) resetCount();
@@ -961,7 +1078,10 @@
       const begin = performance.now();
       const step = (now) => {
         const time = clamp((now - begin) / countUp.duration, 0, 1);
-        showCount(Math.round(countUp.to * (1 - (1 - time) ** 2.2)));
+        const value = Math.round(countUp.to * (1 - (1 - time) ** 2.2));
+        showCount(value);
+        // 숫자가 다 올라가면 설명이 이어서 나옵니다.
+        if (value === countUp.to) operations.classList.add("ebh-counted");
         countFrame = time < 1 ? requestAnimationFrame(step) : 0;
       };
       showCount(0);
@@ -971,10 +1091,11 @@
       cancelAnimationFrame(countFrame);
       countFrame = 0;
       counting = false;
+      operations.classList.remove("ebh-counted");
       showCount(value);
     }
 
-    function draw(index, progress, opacity, copy, copyY, layer) {
+    function draw(index, progress, opacity, copy, copyY, layer, pass = 0) {
       const scene = scenes[index];
       const shot = shots[index];
       const travel = ramp(progress, shot.enter, shots[index + 1]?.settle ?? storyEnd);
@@ -991,6 +1112,7 @@
       scene.style.setProperty("--camera-y", `${focusY}%`);
       scene.style.setProperty("--copy", copy);
       scene.style.setProperty("--copy-y", `${copyY}px`);
+      scene.style.setProperty("--pass", pass);
     }
 
     function schedule() {
@@ -1013,6 +1135,7 @@
         active = -1;
         scenes.forEach((scene, index) => {
           scene.removeAttribute("data-visible");
+          scene.classList.remove("ebh-told", "ebh-shown");
           scene.removeAttribute("style");
           scene.inert = false;
           load(index, index !== 0);
@@ -1024,6 +1147,7 @@
         return;
       }
       if (!counting) showCount(0);
+      countLines();
       root.style.height = `${stage.clientHeight * (1 + scrollDistance)}px`;
       // 휴대폰을 돌리거나 창 크기를 바꿔도 보던 장면에 그대로 머뭅니다.
       if (laid && kept.on && stage.clientHeight && (laid === "still" || stage.clientHeight !== laidHeight)) {
@@ -1080,7 +1204,9 @@
     stillButton.addEventListener("click", () => {
       still = !still;
       stage.classList.toggle("ebh-paused", still);
-      stillButton.setAttribute("aria-label", still ? "비와 눈 움직임 다시 재생" : "비와 눈 움직임 멈추기");
+      if (breath.resting) still ? breath.move.pause() : breath.move.play();
+      else if (!still) rest();
+      stillButton.setAttribute("aria-label", still ? "배경 움직임 다시 재생" : "배경 움직임 멈추기");
       stillButton.querySelector("span").textContent = still ? "움직임 재생" : "움직임 멈추기";
     });
     window.addEventListener("scroll", schedule, { passive: true });
@@ -1108,6 +1234,7 @@
       observer.observe(root);
     }
     layout();
+    document.fonts?.ready.then(countLines);
     return layout;
   }
 
