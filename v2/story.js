@@ -1,4 +1,4 @@
-// 이야기 섹션: 시계 → 버스 → 굴착 현장까지는 스스로 재생되고, 굴착 현장이 카드 세 장이 되는 과정은 스크롤을 따라갑니다.
+// 이야기 섹션: 시계 → 버스 → 굴착 현장까지는 스스로 재생되고, 굴착 현장은 스크롤을 따라 줄어들다가 임계점을 넘으면 카드 세 장까지 스스로 펼쳐집니다.
 // ECOBIT 섹션: 평범하게 아래에서 올라온 뒤, 스크롤을 더 하면 도심의 숲까지 스스로 재생됩니다.
 (() => {
   const $ = s => document.querySelector(s), story = $('.story'), ui = $('.ui');
@@ -10,9 +10,10 @@
   const LOOP = {dig: 5.6, rural: 4.8, wire: 4.8}, DIG = window.ECOBIT_DIG || {};
   // 스크롤 위치는 모두 화면 높이의 배수입니다
   const POS = [0, .95, 1.9], REACH = .3;                 // 시계, 버스 도착, 굴착 현장
-  const CARD = [1.9, 3.2];                               // 이 구간의 스크롤이 카드 세 장을 만듭니다. 이후 3.7까지는 멈춰 있습니다
-  const NEXT = 4.7, GROW = .45;                          // ECOBIT 섹션이 시작하는 곳, 숲이 자라기 시작하는 거리(style.css의 섹션 높이와 짝)
-  const MARK = [0, .95, 3.35, NEXT, NEXT + .85];         // 아래 점을 눌렀을 때 가는 곳
+  const CARD = [1.9, 2.2], HAND = .17;                   // 이 구간은 스크롤한 만큼만(HAND까지) 줄어들고, 끝(임계점)을 넘으면 세 장까지 스스로 펼쳐집니다
+  const OPEN = 2.3, CLOSE = 1.3, LOOK = .6;              // 펼쳐지는 시간, 되돌아가는 시간, 급하게 넘겨도 굴착 현장을 보여 주는 시간(초)
+  const NEXT = 4.2, GROW = .45;                          // ECOBIT 섹션이 시작하는 곳, 숲이 자라기 시작하는 거리(style.css의 섹션 높이와 짝)
+  const MARK = [0, .95, 2.75, NEXT, NEXT + .85];         // 아래 점을 눌렀을 때 가는 곳
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ramp = (v, a, b) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   let g = gA, W = 0, H = 0, dpr = 1, kind = '', still = calm.matches, y = 0, P = 0, spot = 0, last = 0, slotRect = null, dirtyA = true, dirtyB = true, run = 0;
@@ -85,18 +86,18 @@
     else if (digging.a > 0) { digging.a = still ? 0 : Math.max(0, digging.a - dt / .3); dirtyA = true; if (!digging.a) { digging.t = 0; digging.i = -1; } }     // 떠날 때는 원래 자세로 부드럽게 돌아갑니다
     if (!still && see && P > .4) { beat += dt; for (const l of loops) { const i = Math.floor(beat / LOOP[l.n] * COUNT[l.n]) % COUNT[l.n], im = i !== l.i && frame(l.n, i); if (im) { l.i = i; l.g.drawImage(im, 0, 0, 792, 528); } } }
   }
-  let beat = 0;
+  let beat = 0, open = false, auto = null, looked = 0, pace = 0;     // 카드: 펼쳐졌는지, 스스로 움직이는 중인지, 굴착 현장을 본 시간, 지금 속도
   function paintA(now) {
     g = gA; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); const u = A.T / A.stops[1], im = frame('street', streetAt(A.T));
     if (u < .62) {
       const i = clamp(u / .56) * (COUNT.watch - 1), at = cover(frame('watch', i)); if (!at) return;
       const d = hand(i, at, now), far = Math.hypot(Math.max(d.c[0], W - d.c[0]), Math.max(d.c[1], H - d.c[1])), r = ramp(u, .22, .52) * d.r * .93 + ramp(u, .44, .62) * far;
       if (r > .5) { g.save(); g.beginPath(); g.arc(d.c[0], d.c[1], r, 0, 7); g.clip(); cover(im); g.restore(); }   // 시계판 안에서 정류장이 열립니다
-    } else if (P > .0005) {                              // 굴착 현장이 스크롤한 만큼 첫 카드로 줄어듭니다
+    } else if (P > .0005) {                              // 굴착 현장이 첫 카드로 줄어듭니다
       const q = ramp(P, 0, .42), s = slotRect, x = s.x * q, y0 = s.y * q, w = mix(W, s.w, q), h = mix(H, s.h, q);
       g.save(); g.beginPath(); g.roundRect(x, y0, w, h, corner(s.r, q)); g.clip(); dig(cover(im, x, y0, w, h, mix(.5, kind === 'mo' ? .605 : .5, q))); g.restore();
     } else dig(cover(im));
-    [[.34, .46], [.45, .66], [.66, .88]].forEach(([a, b], n) => cards[n].style.setProperty('--p', ramp(P, a, b).toFixed(3)));
+    [[.34, .46], [.44, .68], [.62, .9]].forEach(([a, b], n) => cards[n].style.setProperty('--p', ramp(P, a, b).toFixed(3)));
   }
   function paintB() { g = gB; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); cover(frame('city', cityAt(B.T))); }
   function words() {
@@ -108,9 +109,14 @@
   // ── 매 순간 ──
   function step(now) {
     const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
-    // 카드: 버스가 다 지나간 뒤에만 스크롤을 따라갑니다. 휠의 덜컥거림은 짧게 눌러 줍니다
-    const goal = A.at < 2 || (!still && A.T < A.stops[2] - .001) ? 0 : still ? 1 : clamp((y - CARD[0]) / (CARD[1] - CARD[0]));
-    if (P !== goal) { const n = still ? goal : P + clamp((goal - P) * (1 - Math.exp(-dt * 11)), -dt * 2.6, dt * 1.5); P = Math.abs(goal - n) < .0008 ? goal : n; dirtyA = true; }
+    // 카드: 버스가 다 지나간 뒤에만 움직입니다. 임계점 전에는 스크롤을 따라가고, 넘으면 끝까지 스스로 갑니다
+    const free = A.at === 2 && (still || A.T >= A.stops[2] - .001), was = open; looked = free ? looked + dt : 0;
+    if (!free || y < CARD[1] - .2) open = false; else if (y > CARD[1] && (still || looked > LOOK)) open = true;
+    const goal = !free ? 0 : still || open ? 1 : looked > LOOK ? clamp((y - CARD[0]) / (CARD[1] - CARD[0])) * HAND : 0, from = P;
+    if (still || !free) auto = null; else if (open !== was) { const way = goal - P, time = Math.max(.3, (open ? OPEN : CLOSE) * Math.abs(way)); auto = Math.abs(way) < .002 ? null : {a: P, v: way > 0 ? clamp(pace * time, 0, way * 3) : clamp(pace * time, way * 3, 0), time, at: 0}; }
+    if (auto) { const u = clamp((auto.at += dt) / auto.time), u2 = u * u, u3 = u2 * u; P = clamp(auto.a + auto.v * (u3 - 2 * u2 + u) + (goal - auto.a) * (3 * u2 - 2 * u3)); if (u >= 1) { P = goal; auto = null; } }
+    else if (P !== goal) { const n = still ? goal : P + clamp((goal - P) * (1 - Math.exp(-dt * 11)), -dt * 2.6, dt * 1.5); P = Math.abs(goal - n) < .0008 ? goal : n; }
+    if (P !== from) dirtyA = true; pace = dt ? (P - from) / dt : 0;
     if (A.at === 2 || P < .01) { if (A.step(dt, needA)) { dirtyA = true; if (A.tween) ahead('street', streetAt(A.T), A.tween.b > A.tween.a ? 1 : -1); } }   // 되돌아갈 때는 카드가 먼저 펼쳐집니다
     if (B.step(dt, needB)) { dirtyB = true; if (B.tween) ahead('city', cityAt(B.T), B.tween.b > B.tween.a ? 1 : -1); }
     $('.load').hidden = !(Math.max(A.tween ? A.waited : 0, B.tween ? B.waited : 0) > .6);
@@ -136,7 +142,7 @@
   function jump(i) {
     const far = y > NEXT + .02 !== MARK[i] > NEXT + .02 || (i < 3 && y > NEXT - .5);   // 보이지 않던 섹션으로 갈 때는 되감기를 보여 주지 않습니다
     scrollTo({top: top() + MARK[i] * H, behavior: 'instant'});
-    if (far && i < 3) { A.snap(i); P = i === 2 ? 1 : 0; dirtyA = true; } if (far && i > 2) B.snap(0);
+    if (far && i < 3) { A.snap(i); P = i === 2 ? 1 : 0; open = i === 2; looked = 9; auto = null; pace = 0; dirtyA = true; } if (far && i > 2) B.snap(0);
     dirtyB = true; read(true);
   }
   const dots = NAMES.map((n, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', `${i + 1}. ${n}`); b.onclick = () => jump(i); $('.dots').append(b); return b; });
@@ -152,5 +158,5 @@
   addEventListener('scroll', () => read(), {passive: true}); addEventListener('resize', size);
   document.querySelectorAll('.card img').forEach(im => im.decode().catch(() => {}));
   size(); mode(still); requestAnimationFrame(step);
-  window.__v2 = {get T() { return A.T; }, get P() { return P; }, get U() { return B.T; }, get y() { return y; }, get state() { return spot; }, get busy() { return !!(A.tween || B.tween); }, MARK, jump, loaded: () => Object.values(store[kind]).reduce((n, a) => n + a.filter(Boolean).length, 0)};
+  window.__v2 = {get T() { return A.T; }, get P() { return P; }, get U() { return B.T; }, get y() { return y; }, get state() { return spot; }, get busy() { return !!(A.tween || B.tween || auto); }, MARK, jump, loaded: () => Object.values(store[kind]).reduce((n, a) => n + a.filter(Boolean).length, 0)};
 })();
