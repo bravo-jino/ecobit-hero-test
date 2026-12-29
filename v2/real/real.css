@@ -1,0 +1,10 @@
+/* 실사풍 배경에 맞춘 글자와 막 (style.css 뒤에 불러옵니다) */
+.veil.side{background:linear-gradient(90deg,#eef2f6e0 6%,#eef2f6b0 26%,#eef2f600 50%)}
+.veil.dark{background:radial-gradient(54% 50% at 50% 50%,#04140cd0 18%,#04140c8c 58%,#04140c14)}
+.c4 p,.feats li{text-shadow:0 1px 14px #04140cb0}
+@media (max-aspect-ratio:9/10){
+  .veil.side{background:linear-gradient(0deg,#141a22c8 8%,#141a2296 26%,#141a2200 42%)}
+  .v3 .veil.side{opacity:1}
+  .keys{color:#fff}.keys li:first-child{color:#a9cdff}
+  .veil.dark{background:radial-gradient(92% 34% at 50% 50%,#04140cd0 30%,#04140c8c 68%,#04140c14)}
+}
