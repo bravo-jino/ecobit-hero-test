@@ -1,4 +1,4 @@
-@font-face{font-family:"ECOBIT Text";src:url(assets/fonts/ecobit-v2.woff?v=2) format("woff");font-weight:100 900;font-display:swap}
+@font-face{font-family:"ECOBIT Text";src:url(assets/fonts/ecobit-v2.woff?v=5) format("woff");font-weight:100 900;font-display:swap}
 *{box-sizing:border-box;margin:0}
 html{background:#e9edf2}
 body{font-family:"ECOBIT Text","Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;color:#0f1f3d;word-break:keep-all;-webkit-font-smoothing:antialiased}
@@ -6,6 +6,7 @@ body{font-family:"ECOBIT Text","Pretendard Variable",Pretendard,"Apple SD Gothic
 .story{--edge:clamp(24px,7vw,124px);--out:cubic-bezier(.16,1,.3,1);position:relative}
 .act{position:relative}
 .tale{height:calc(100vh*4.2);height:calc(100svh*4.2)}
+.field{height:calc(100vh*2);height:calc(100svh*2)}
 .brand{height:calc(100vh*2.2);height:calc(100svh*2.2)}
 .stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:#f3f6fa}
 .film{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -32,6 +33,19 @@ body{font-family:"ECOBIT Text","Pretendard Variable",Pretendard,"Apple SD Gothic
 .pic canvas{position:absolute;inset:0}
 .wires img,.wires canvas{object-position:50% 22%}
 .card h3{padding:clamp(14px,1.4vw,26px) clamp(16px,1.5vw,28px);font-size:clamp(16px,1.4vw,25px);line-height:1.4;font-weight:650;letter-spacing:-.035em;text-wrap:balance}
+
+/* 설치: 필요 없는 것 이름표 */
+.cf.on:not(.told) span+span i{transform:translateY(112%);opacity:0;transition:none}
+.cf.on.told span+span i{transition-delay:0s}
+.tags{list-style:none;padding:0}
+.tags li{position:absolute;left:0;top:0;display:flex;align-items:center;padding:.5em .95em;border-radius:99px;background:#fff;color:#a8380a;font-size:clamp(16px,1.25vw,22px);font-weight:700;letter-spacing:-.035em;line-height:1.3;white-space:nowrap;box-shadow:0 6px 22px #14233f2e;opacity:0;transition:opacity .35s,background .4s,color .4s}
+.tags .on{opacity:1}
+.tags span{display:grid;grid-template-columns:0fr;transition:grid-template-columns .6s var(--out)}
+.tags i{overflow:hidden;min-width:0;font-style:normal;opacity:0;transition:opacity .4s .12s}
+.tags .no{background:#1550c8;color:#fff}
+.tags .no span{grid-template-columns:1fr}
+.tags .no i{opacity:1}
+.tags .no i::before{content:"\00a0"}
 
 /* 제품 키워드 */
 .c3{top:50%;transform:translateY(-50%)}
@@ -60,7 +74,8 @@ body{font-family:"ECOBIT Text","Pretendard Variable",Pretendard,"Apple SD Gothic
 .veil.top{background:linear-gradient(180deg,#e3ecf5f2 16%,#e3ecf5b0 36%,#e3ecf500 56%)}
 .veil.side{background:linear-gradient(90deg,#e9eff6ee 10%,#e9eff6b8 34%,#e9eff600 58%)}
 .veil.dark{background:radial-gradient(64% 62% at 50% 50%,#04140cd9,#04140c80 58%,#04140c26);transition-duration:1.2s}
-.v1 .veil.top,.v3 .veil.side,.v4 .veil.dark{opacity:1}
+.veil.sky{background:radial-gradient(46% 44% at 16% 20%,#dfe9f3e6 30%,#dfe9f300)}
+.vf .veil.sky,.v1 .veil.top,.v3 .veil.side,.v4 .veil.dark{opacity:1}
 
 /* 조작: 두 섹션이 지나가는 동안 화면에 붙어 있고, 다음 내용으로 내려가면 사라집니다 */
 .ui{position:fixed;left:0;top:0;width:100%;height:100vh;height:100svh;pointer-events:none;z-index:5;transition:opacity .35s,visibility .35s}
@@ -89,11 +104,14 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   .keys{font-size:clamp(28px,8.2vw,72px);line-height:1.26}
   .c4{top:50%}.c4 img{width:min(72vw,520px)}.c4>p{font-size:clamp(17px,4.5vw,28px)}
   .v3 .veil.side{opacity:0}
+  .veil.sky{background:linear-gradient(180deg,#d7e3ee 23%,#d7e3ee00 27.5%)}
   .feats{grid-template-columns:1fr;width:min(100%,300px)}
   .feats li{padding:7px 2px;font-size:clamp(19px,5.2vw,27px)}
 }
 @media (min-width:700px) and (max-aspect-ratio:9/10){
   .copy h1,.copy h2{font-size:clamp(56px,8vw,84px)}
+  .veil.sky{background:linear-gradient(180deg,#d7e3ee 17.5%,#d7e3ee00 22%)}
+  .cf h2{font-size:clamp(38px,5.7vw,60px)}.cf span{display:inline-block;margin-right:.24em}
   .keys{font-size:clamp(42px,5.8vw,58px)}.c3{bottom:max(88px,9vh)}
   .cards{top:33vh;bottom:auto;grid-template-columns:repeat(3,1fr);grid-template-rows:auto;gap:16px}
   .pic{flex:none;aspect-ratio:1}.card h3{padding:16px 16px 18px;font-size:clamp(17px,2.35vw,25px)}
@@ -102,7 +120,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   .copy{top:64px}.copy h1,.copy h2{font-size:30px}.cards{top:148px}.pic{max-height:32vh}.card h3{padding:8px 14px;font-size:15px}.keys{font-size:34px}
   .c3,.c4{top:50%}.c4 img{width:150px}.links{margin-top:12px}.feats{margin-top:10px}.feats li{font-size:18px}
 }
-.still .copy *,.still .veil,.still .ui{transition:none!important}
+.still .copy *,.still .tags *,.still .tags li,.still .veil,.still .ui{transition:none!important}
 
 /* 처음 나타날 때 멈칫하지 않도록 미리 그려 둡니다 */
 .card{will-change:transform,opacity}.copy i{will-change:transform,opacity}

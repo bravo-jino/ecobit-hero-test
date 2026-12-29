@@ -1,22 +1,23 @@
 // 이야기 섹션: 시계 → 버스 → 굴착 현장까지는 스스로 재생되고, 굴착 현장은 스크롤을 따라 줄어들다가 임계점을 넘으면 카드 세 장까지 스스로 펼쳐집니다.
+// 설치 섹션: 빈 노지에 전선과 굴착 자리가 점선으로 그려졌다가, 폴형이 서면서 지워집니다.
 // ECOBIT 섹션: 평범하게 아래에서 올라온 뒤, 스크롤을 더 하면 도심의 숲까지 스스로 재생됩니다.
 (() => {
   const $ = s => document.querySelector(s), story = $('.story'), ui = $('.ui');
-  const tale = $('.tale .stage'), brand = $('.brand .stage'), filmA = $('.tale .film'), filmB = $('.brand .film'), gA = filmA.getContext('2d'), gB = filmB.getContext('2d');
+  const tale = $('.tale .stage'), brand = $('.brand .stage'), field = $('.field .stage'), filmC = $('.field .film'), gC = filmC.getContext('2d'), filmA = $('.tale .film'), filmB = $('.brand .film'), gA = filmA.getContext('2d'), gB = filmB.getContext('2d');
   const copies = [...document.querySelectorAll('.copy')], cards = [...document.querySelectorAll('.card')], slot = $('.first .pic');
-  const NAMES = ['기다림', '도착', '문제', 'ECOBIT', '도심의 숲'];
-  const COUNT = {watch: 24, street: 219, city: 299, dig: 80, rural: 96, wire: 96}, HALT = 74;
+  const NAMES = ['기다림', '도착', '문제', '설치', 'ECOBIT', '도심의 숲'];
+  const COUNT = {watch: 24, street: 219, city: 299, dig: 80, rural: 96, wire: 96, land: 1, plant: 120}, HALT = 74;
   // 제자리에서 계속 반복되는 움직임: 한 바퀴의 길이(초). 굴착기는 움직이는 부분만 따로 그림으로 받아 굴착 현장 위에 덧그립니다
   const LOOP = {dig: 5.6, rural: 4.8, wire: 4.8}, DIG = window.ECOBIT_DIG || {};
   // 스크롤 위치는 모두 화면 높이의 배수입니다
   const POS = [0, .95, 1.9], REACH = .3;                 // 시계, 버스 도착, 굴착 현장
   const CARD = [1.9, 2.2], HAND = .17;                   // 이 구간은 스크롤한 만큼만(HAND까지) 줄어들고, 끝(임계점)을 넘으면 세 장까지 스스로 펼쳐집니다
   const OPEN = 2.3, CLOSE = 1.3, LOOK = .6;              // 펼쳐지는 시간, 되돌아가는 시간, 급하게 넘겨도 굴착 현장을 보여 주는 시간(초)
-  const NEXT = 4.2, GROW = .45;                          // ECOBIT 섹션이 시작하는 곳, 숲이 자라기 시작하는 거리(style.css의 섹션 높이와 짝)
-  const MARK = [0, .95, 2.75, NEXT, NEXT + .85];         // 아래 점을 눌렀을 때 가는 곳
+  const FIELD = 4.2, NEXT = 6.2, GROW = .45;             // 설치 섹션과 ECOBIT 섹션이 시작하는 곳, 숲이 자라기 시작하는 거리(style.css의 섹션 높이와 짝)
+  const MARK = [0, .95, 2.75, FIELD, NEXT, NEXT + .85];         // 아래 점을 눌렀을 때 가는 곳
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ramp = (v, a, b) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  let g = gA, W = 0, H = 0, dpr = 1, kind = '', still = calm.matches, y = 0, P = 0, spot = 0, last = 0, slotRect = null, dirtyA = true, dirtyB = true, run = 0;
+  let g = gA, W = 0, H = 0, dpr = 1, kind = '', still = calm.matches, y = 0, P = 0, spot = 0, last = 0, slotRect = null, dirtyA = true, dirtyB = true, dirtyC = true, run = 0;
   let slow = 1 / 60, light = false, seen = -1;           // 최근 갱신 간격, 버거운 기기에서는 그림을 한 장 걸러 쓰기, 마지막으로 그린 숲 그림
 
   // ── 정해진 시간표(초)를 따라 스스로 재생되는 부분 ──
@@ -38,7 +39,8 @@
         return true;
       }};
   }
-  const A = player([0, 3.0, 7.4]), B = player([0, 6.6]);
+  const A = player([0, 3.0, 7.4]), B = player([0, 6.6]), C = player([0, 5.4]);
+  const SET = [2.2, 5];                                  // 폴형이 내려오기 시작하는 때와 다 서는 때(초)
 
   // ── 프레임 ──
   const store = {}, wait = {}, busy = {};
@@ -46,14 +48,14 @@
   const half = (o, ...N) => N.flatMap(n => { const q = []; for (let i = o; i < COUNT[n]; i += 2) if (n !== 'city' || i) q.push([n, i]); return q; }), plan = (...N) => [...half(0, ...N), ...half(1, ...N)];
   function load() {
     kind = W / H < .9 ? 'mo' : 'pc';
-    if (!store[kind]) { store[kind] = {}; for (const n in COUNT) store[kind][n] = []; busy[kind] = 0; wait[kind] = [...plan('watch'), ['city', 0], ...plan('street')]; wait[kind].more = [...half(0, 'dig', 'rural', 'wire', 'city'), ...half(1, 'city', 'dig', 'rural', 'wire')]; }
+    if (!store[kind]) { store[kind] = {}; for (const n in COUNT) store[kind][n] = []; busy[kind] = 0; wait[kind] = [...plan('watch'), ['city', 0], ...plan('street')]; wait[kind].more = [['land', 0], ...half(0, 'dig', 'rural', 'wire', 'plant', 'city'), ...half(1, 'plant', 'city', 'dig', 'rural', 'wire')]; }
     if (y > .3 && wait[kind].more) { const m = wait[kind].more, a = wait[kind]; a.more = null; a.push(...m); }     // 숲 장면은 스크롤을 시작한 방문자에게만 보냅니다
     pump(kind);
   }
   function pump(k) {
     while (busy[k] < 24 && wait[k].length) {
       const [n, i] = wait[k].shift(), im = new Image(), end = () => { busy[k]--; pump(k); }; busy[k]++;
-      im.onload = () => { store[k][n][i] = im; if (n === 'city') dirtyB = true; else if (n === 'watch' || n === 'street') dirtyA = true; end(); }; im.onerror = end; im.src = `frames/${n === 'rural' || n === 'wire' ? n : n + '_' + k}/${String(i).padStart(3, '0')}.webp${n === 'watch' ? '?v=4' : ''}`;     // 바늘이 그려진 예전 시계 그림이 섞이지 않게 합니다
+      im.onload = () => { store[k][n][i] = im; if (n === 'city') dirtyB = true; else if (n === 'land' || n === 'plant') dirtyC = true; else if (n === 'watch' || n === 'street') dirtyA = true; end(); }; im.onerror = end; im.src = `frames/${n === 'rural' || n === 'wire' ? n : n + '_' + k}/${String(i).padStart(3, '0')}.webp${n === 'watch' ? '?v=4' : ''}`;     // 바늘이 그려진 예전 시계 그림이 섞이지 않게 합니다
     }
   }
   const pick = (n, i) => { i = clamp(Math.round(i), 0, COUNT[n] - 1); return light && i % 2 && i < COUNT[n] - 1 ? i - 1 : i; };
@@ -67,6 +69,7 @@
   const pass = u => { const K = [[0, 0], [.20, .20], [.52, .46], [1, 1]]; for (let i = 1; i < 4; i++) if (u <= K[i][0]) return mix(K[i - 1][1], K[i][1], (u - K[i - 1][0]) / (K[i][0] - K[i - 1][0])); return 1; };
   const streetAt = t => t < A.stops[1] ? clamp((t / A.stops[1] - .24) / .76) * HALT : HALT + pass(clamp((t - A.stops[1]) / (A.stops[2] - A.stops[1]))) * (COUNT.street - 1 - HALT), cityAt = t => t / B.stops[1] * (COUNT.city - 1);
   const needA = t => (t > A.stops[1] || has('watch', 0)) && has('street', streetAt(t) + 6), needB = t => has('city', cityAt(t) + 8);
+  const plantAt = t => (t - SET[0]) / (SET[1] - SET[0]) * (COUNT.plant - 1), needC = t => has('land', 0) && (t < SET[0] - .3 || has('plant', plantAt(t) + 6));
 
   // ── 그리기 ──
   // 보는 사람이 어디에 있든 시계는 한국 시간을 가리킵니다
@@ -107,10 +110,39 @@
     [[.34, .46], [.44, .68], [.62, .9]].forEach(([a, b], n) => cards[n].style.setProperty('--p', ramp(P, a, b).toFixed(3)));
   }
   function paintB() { seen = pick('city', cityAt(B.T)); g = gB; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); cover(frame('city', cityAt(B.T))); }
+  // 설치: 고정된 노지 그림 위에 움직이는 부분만 덧그리고, 필요 없는 전선과 굴착 자리는 점선으로 그립니다
+  const PLANT = window.ECOBIT_PLANT || {}, tags = {wire: $('.tags .wire'), dig: $('.tags .dig')};
+  function paintC() {
+    const at0 = PLANT[kind], T = C.T; g = gC; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); const land = frame('land', 0); if (!land || !at0) return;
+    const s = Math.max(W / land.width, H / land.height), dw = land.width * s, dh = land.height * s, dx = (W - dw) * (kind === 'pc' ? .7 : .5), dy = (H - dh) * .72;
+    const Q = (x, y, z) => { const q = at0.M.map(r => r[0] * x + r[1] * y + r[2] * z + r[3]); return [dx + (q[0] / q[2] + 1) / 2 * dw, dy + (1 - q[1] / q[2]) / 2 * dh]; };
+    const foot = Q(0, 0, 0), zoom = 1 + .045 * ramp(T, 0, C.stops[1]); g.translate(foot[0], foot[1]); g.scale(zoom, zoom); g.translate(-foot[0], -foot[1]);
+    g.drawImage(land, dx, dy, dw, dh); if (T > SET[0]) { const im = frame('plant', plantAt(T)), b = at0.box; if (im) g.drawImage(im, dx + b[0] * dw, dy + b[1] * dh, b[2] * dw, b[3] * dh); }
+    // 점선: 처음부터 b까지 그려지고, a까지 지워집니다
+    const u = Math.max(1, Math.min(W, H) / 800), line = (P3, a, b, color, w, dash) => { if (b <= a) return; const p = P3.map(v => Q(...v)), n = p.map((v, i) => i ? Math.hypot(v[0] - p[i - 1][0], v[1] - p[i - 1][1]) : 0), all = n.reduce((x, y) => x + y); let d = 0, on = false; g.beginPath();
+      for (let i = 1; i < p.length; i++) { const f = clamp((a * all - d) / n[i]), e = clamp((b * all - d) / n[i]); if (e > f) { const m = k => [mix(p[i - 1][0], p[i][0], k), mix(p[i - 1][1], p[i][1], k)]; if (!on || f > 0) g.moveTo(...m(f)); g.lineTo(...m(e)); on = true; } d += n[i]; }
+      g.strokeStyle = color; g.lineWidth = w * u; g.lineCap = 'round'; g.lineJoin = 'round'; g.setLineDash(dash ? dash.map(v => v * u) : []); g.stroke(); g.setLineDash([]); };
+    if (T > .3 && T < 4.95) {                            // 전봇대와 가공전선
+      const x = kind === 'pc' ? 1.55 : 1.02, h = kind === 'pc' ? 2.92 : 2.86, k = ramp(T, .3, .9), w = ramp(T, .7, 1.6), o = ramp(T, 4.2, 4.9), sag = (a, b, z0, z1, d) => Array.from({length: 25}, (_, i) => { const q = i / 24; return [mix(a, b, q), 0, mix(z0, z1, q) - 4 * q * (1 - q) * d]; });
+      for (const [tone, wd] of [['#ffffffd0', 5.5], ['#c2410c', 2.5]]) {
+        line([[x, 0, 0], [x, 0, h]], o, k, tone, wd, [9, 8]); line([[x - .3, 0, h - .16], [x + .3, 0, h - .16]], o, ramp(T, .7, 1), tone, wd, [9, 8]);
+        for (const e of [-.24, .24]) { line(sag(x + e, 4.4, h - .1, h + .1, .3), 0, w * (1 - o), tone, wd, [9, 8]); line(sag(0, x + e, 2.46, h - .1, .22), o, w, tone, wd, [9, 8]); }
+      }
+    }
+    if (T > .9 && T < 3.6) {                             // 굴착 자리와 땅속 전선관
+      const y0 = -.97, a = -.2, e = .2, z = -.36, k = ramp(T, .9, 1.9), o = ramp(T, 2.85, 3.5), L = [[a, y0, 0], [a, y0, z], [5, y0, z]], R = [[e, y0, 0], [e, y0, -.12], [5, y0, -.12]];
+      g.save(); g.globalAlpha = k * (1 - o) * .30; g.fillStyle = '#fff'; g.beginPath(); [...L, ...R.reverse()].forEach((v, i) => g[i ? 'lineTo' : 'moveTo'](...Q(...v))); g.fill(); g.restore(); R.reverse();
+      line(L, o, k, '#fff', 2.5, [9, 8]); line(R, o, k, '#fff', 2.5, [9, 8]); line([[0, y0, 0], [0, y0, -.24], [5, y0, -.24]], o, k, '#ffb547', 4);
+    }
+    const put = (el, p) => { const q = Q(...p); el.style.transform = `translate(${(foot[0] + (q[0] - foot[0]) * zoom).toFixed(1)}px,${(foot[1] + (q[1] - foot[1]) * zoom).toFixed(1)}px) translate(-50%,-50%)`; };
+    put(tags.wire, kind === 'pc' ? [.86, 0, 2.02] : [.80, 0, 1.92]); put(tags.dig, kind === 'pc' ? [H < 480 ? -2.7 : -.72, -.97, -.24] : [-.70, -.97, -.24]);
+    for (const [el, a, b] of [[tags.wire, 1.1, 4.5], [tags.dig, 1.5, 3.1]]) { el.classList.toggle('on', T > a); el.classList.toggle('no', T > b); }
+  }
   function words() {
-    const a = A.stops, on = still ? [A.at === 0, A.at === 1, A.at === 2, B.at === 0, B.at === 1]
-      : [A.at === 0 && A.T < .5, A.at === 1 && A.T > a[1] - .9 && A.T < a[1] + .9, A.at === 2 && P > .36, B.at === 0 && B.T < .9 && y > NEXT - (kind === 'mo' ? .32 : .5), B.at === 1 && B.T > B.stops[1] - 1.1];
-    copies.forEach((c, i) => { if (c.classList.contains('on') !== on[i]) { c.classList.toggle('on', on[i]); c.toggleAttribute('inert', !on[i]); (i < 3 ? tale : brand).classList.toggle('v' + i, on[i]); } });
+    const a = A.stops, on = still ? [A.at === 0, A.at === 1, A.at === 2, true, B.at === 0, B.at === 1]
+      : [A.at === 0 && A.T < .5, A.at === 1 && A.T > a[1] - .9 && A.T < a[1] + .9, A.at === 2 && P > .36, C.at === 1 && C.T > .05, B.at === 0 && B.T < .9 && y > NEXT - (kind === 'mo' ? .32 : .5), B.at === 1 && B.T > B.stops[1] - 1.1];
+    copies.forEach((c, i) => { if (c.classList.contains('on') !== on[i]) { c.classList.toggle('on', on[i]); c.toggleAttribute('inert', !on[i]); [tale, tale, tale, field, brand, brand][i].classList.toggle('v' + '012f34'[i], on[i]); } });
+    copies[3].classList.toggle('told', still || C.T > 3);     // 굴착 자리가 지워질 때 뒷문장이 나옵니다
   }
 
   // ── 매 순간 ──
@@ -127,11 +159,13 @@
     if (P !== from) dirtyA = true; pace = dt ? (P - from) / dt : 0;
     if (A.at === 2 || P < .01) { const shown = pick('street', streetAt(A.T)); if (A.step(dt, needA)) { if (A.T < A.stops[1] * .64 || !A.tween || pick('street', streetAt(A.T)) !== shown) dirtyA = true; if (A.tween) ahead('street', streetAt(A.T), A.tween.b > A.tween.a ? 1 : -1); } }   // 되돌아갈 때는 카드가 먼저 펼쳐집니다
     if (B.step(dt, needB)) { if (pick('city', cityAt(B.T)) !== seen) dirtyB = true; if (B.tween) ahead('city', cityAt(B.T), B.tween.b > B.tween.a ? 1 : -1); }
-    $('.load').hidden = !(Math.max(A.tween ? A.waited : 0, B.tween ? B.waited : 0) > .6);
-    const seeA = y < NEXT + .02 && y > -1, seeB = y > NEXT - 1.02;
+    if (C.step(dt, needC)) { dirtyC = true; if (C.tween && C.T > 1) ahead('plant', Math.max(0, plantAt(C.T)), 1); }
+    $('.load').hidden = !(Math.max(C.tween ? C.waited : 0, A.tween ? A.waited : 0, B.tween ? B.waited : 0) > .6);
+    const seeA = y < FIELD + .02 && y > -1, seeC = y > FIELD - 1.02 && y < NEXT + .02, seeB = y > NEXT - 1.02;
     alive(dt, seeA);
     if (still && seeA && seoul().m !== minute) { minute = seoul().m; dirtyA = true; }      // 움직임을 꺼도 시각은 맞춥니다
     if (seeA && (dirtyA || (!still && A.T < A.stops[1] * .62))) { dirtyA = false; paintA(now); }
+    if (seeC && dirtyC) { dirtyC = false; paintC(); }
     if (seeB && dirtyB) { dirtyB = false; paintB(); }
     words(); requestAnimationFrame(step);
   }
@@ -142,30 +176,32 @@
     y = (scrollY - top()) / H; let s = A.at, b = B.at;
     while (s < 2 && y > POS[s] + REACH) s++; while (s > 0 && y < POS[s - 1] + .17) s--;
     if (y > NEXT + GROW) b = 1; else if (y < NEXT + .17) b = 0;
-    if (s !== A.at) { if (y > NEXT + .02) A.snap(s); else A.go(s, quick); dirtyA = true; }
+    if (s !== A.at) { if (y > FIELD - .02) A.snap(s); else A.go(s, quick); dirtyA = true; }
     if (b !== B.at) { if (y < NEXT - 1.02) B.snap(b); else B.go(b, quick); dirtyB = true; }
-    const n = y > NEXT - .5 ? 3 + B.at : A.at; if (n !== spot || !dots.some(d => d.hasAttribute('aria-current'))) { spot = n; dots.forEach((d, i) => i === n ? d.setAttribute('aria-current', 'step') : d.removeAttribute('aria-current')); }
+    // 설치: 화면에 거의 들어오면 시작하고, 완전히 위로 벗어나면 처음으로 돌아갑니다. 아래에서 올라올 때는 다 선 모습을 보여 줍니다
+    const c = y > FIELD - .3 ? 1 : y < FIELD - .9 ? 0 : C.at; if (c !== C.at) { if (!c || y > FIELD + .95) C.snap(c); else C.go(c); dirtyC = true; }
+    const n = y > NEXT - .5 ? 4 + B.at : y > FIELD - .5 ? 3 : A.at; if (n !== spot || !dots.some(d => d.hasAttribute('aria-current'))) { spot = n; dots.forEach((d, i) => i === n ? d.setAttribute('aria-current', 'step') : d.removeAttribute('aria-current')); }
     if (y > .3 && wait[kind].more) load();
-    ui.classList.toggle('end', n === 4); ui.classList.toggle('off', y < -.5 || story.getBoundingClientRect().bottom < H * .6);
+    ui.classList.toggle('end', n === 5); ui.classList.toggle('off', y < -.5 || story.getBoundingClientRect().bottom < H * .6);
   }
   function jump(i) {
-    const far = y > NEXT + .02 !== MARK[i] > NEXT + .02 || (i < 3 && y > NEXT - .5);   // 보이지 않던 섹션으로 갈 때는 되감기를 보여 주지 않습니다
+    const far = i < 3 ? y > FIELD - .5 : i > 3 && y < NEXT - .02;   // 보이지 않던 섹션으로 갈 때는 되감기를 보여 주지 않습니다
     scrollTo({top: top() + MARK[i] * H, behavior: 'instant'});
-    if (far && i < 3) { A.snap(i); P = i === 2 ? 1 : 0; open = i === 2; looked = 9; auto = null; pace = 0; dirtyA = true; } if (far && i > 2) B.snap(0);
+    if (far && i < 3) { A.snap(i); P = i === 2 ? 1 : 0; open = i === 2; looked = 9; auto = null; pace = 0; dirtyA = true; } if (far && i > 3) B.snap(0); if (i === 3) { C.snap(0); dirtyC = true; }
     dirtyB = true; read(true);
   }
   const dots = NAMES.map((n, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', `${i + 1}. ${n}`); b.onclick = () => jump(i); $('.dots').append(b); return b; });
   function size() {
     const keep = y, first = !W; W = tale.clientWidth; const h = tale.clientHeight, moved = !first && Math.abs(h - H) > 90; H = h; dpr = Math.min(devicePixelRatio || 1, 2, W / H < .9 ? 2 : 1920 / W);     // 원본 그림보다 크게 그려도 선명해지지 않고 느려지기만 합니다
-    for (const f of [filmA, filmB]) { f.width = W * dpr; f.height = H * dpr; }
+    for (const f of [filmA, filmB, filmC]) { f.width = W * dpr; f.height = H * dpr; }
     const a = tale.getBoundingClientRect(), b = slot.getBoundingClientRect(); slotRect = {x: b.left - a.left, y: b.top - a.top, w: b.width, h: b.height, r: parseFloat(getComputedStyle(cards[0]).borderRadius)};
-    load(); if (moved) scrollTo({top: top() + keep * H, behavior: 'instant'}); read(); dirtyA = dirtyB = true;
+    load(); if (moved) scrollTo({top: top() + keep * H, behavior: 'instant'}); read(); dirtyA = dirtyB = dirtyC = true;
   }
-  $('.skip').onclick = () => jump(4);
-  const mode = v => { still = v; story.classList.toggle('still', v); const b = $('.motion'); b.textContent = v ? '움직임 켜기' : '움직임 끄기'; b.setAttribute('aria-pressed', v); if (v) { A.snap(A.at); B.snap(B.at); } dirtyA = dirtyB = true; };
+  $('.skip').onclick = () => jump(5);
+  const mode = v => { still = v; story.classList.toggle('still', v); const b = $('.motion'); b.textContent = v ? '움직임 켜기' : '움직임 끄기'; b.setAttribute('aria-pressed', v); if (v) { A.snap(A.at); B.snap(B.at); C.snap(C.at); } dirtyA = dirtyB = dirtyC = true; };
   $('.motion').onclick = () => mode(!still); calm.addEventListener('change', () => mode(calm.matches));
   addEventListener('scroll', () => read(), {passive: true}); addEventListener('resize', size);
   document.querySelectorAll('.card img').forEach(im => im.decode().catch(() => {}));
   size(); mode(still); requestAnimationFrame(step);
-  window.__v2 = {get light() { return light; }, get T() { return A.T; }, get P() { return P; }, get U() { return B.T; }, get y() { return y; }, get state() { return spot; }, get busy() { return !!(A.tween || B.tween || auto); }, MARK, jump, loaded: () => Object.values(store[kind]).reduce((n, a) => n + a.filter(Boolean).length, 0)};
+  window.__v2 = {get light() { return light; }, get T() { return A.T; }, get P() { return P; }, get U() { return B.T; }, get F() { return C.T; }, get y() { return y; }, get state() { return spot; }, get busy() { return !!(A.tween || B.tween || C.tween || auto); }, MARK, jump, loaded: () => Object.values(store[kind]).reduce((n, a) => n + a.filter(Boolean).length, 0)};
 })();
