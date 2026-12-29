@@ -17,6 +17,7 @@
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ramp = (v, a, b) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   let g = gA, W = 0, H = 0, dpr = 1, kind = '', still = calm.matches, y = 0, P = 0, spot = 0, last = 0, slotRect = null, dirtyA = true, dirtyB = true, run = 0;
+  let slow = 1 / 60, light = false, seen = -1;           // 최근 갱신 간격, 버거운 기기에서는 그림을 한 장 걸러 쓰기, 마지막으로 그린 숲 그림
 
   // ── 정해진 시간표(초)를 따라 스스로 재생되는 부분 ──
   function player(stops) {
@@ -42,23 +43,24 @@
   // ── 프레임 ──
   const store = {}, wait = {}, busy = {};
   // 한 장 걸러 먼저 받아 두면, 느린 인터넷에서도 장면이 끊기지 않고 나머지는 뒤이어 채워집니다
-  const plan = (...N) => [0, 1].flatMap(o => N.flatMap(n => { const q = []; for (let i = o; i < COUNT[n]; i += 2) if (n !== 'city' || i) q.push([n, i]); return q; }));
+  const half = (o, ...N) => N.flatMap(n => { const q = []; for (let i = o; i < COUNT[n]; i += 2) if (n !== 'city' || i) q.push([n, i]); return q; }), plan = (...N) => [...half(0, ...N), ...half(1, ...N)];
   function load() {
     kind = W / H < .9 ? 'mo' : 'pc';
-    if (!store[kind]) { store[kind] = {}; for (const n in COUNT) store[kind][n] = []; busy[kind] = 0; wait[kind] = [...plan('watch'), ['city', 0], ...plan('street')]; wait[kind].more = plan('dig', 'rural', 'wire', 'city'); }
+    if (!store[kind]) { store[kind] = {}; for (const n in COUNT) store[kind][n] = []; busy[kind] = 0; wait[kind] = [...plan('watch'), ['city', 0], ...plan('street')]; wait[kind].more = [...half(0, 'dig', 'rural', 'wire', 'city'), ...half(1, 'city', 'dig', 'rural', 'wire')]; }
     if (y > .3 && wait[kind].more) { const m = wait[kind].more, a = wait[kind]; a.more = null; a.push(...m); }     // 숲 장면은 스크롤을 시작한 방문자에게만 보냅니다
     pump(kind);
   }
   function pump(k) {
-    while (busy[k] < 14 && wait[k].length) {
+    while (busy[k] < 24 && wait[k].length) {
       const [n, i] = wait[k].shift(), im = new Image(), end = () => { busy[k]--; pump(k); }; busy[k]++;
-      im.onload = () => { store[k][n][i] = im; if (n === 'city') dirtyB = true; else if (n === 'watch' || n === 'street') dirtyA = true; end(); }; im.onerror = end; im.src = `frames/${n === 'rural' || n === 'wire' ? n : n + '_' + k}/${String(i).padStart(3, '0')}.webp`;
+      im.onload = () => { store[k][n][i] = im; if (n === 'city') dirtyB = true; else if (n === 'watch' || n === 'street') dirtyA = true; end(); }; im.onerror = end; im.src = `frames/${n === 'rural' || n === 'wire' ? n : n + '_' + k}/${String(i).padStart(3, '0')}.webp${n === 'watch' ? '?v=4' : ''}`;     // 바늘이 그려진 예전 시계 그림이 섞이지 않게 합니다
     }
   }
+  const pick = (n, i) => { i = clamp(Math.round(i), 0, COUNT[n] - 1); return light && i % 2 && i < COUNT[n] - 1 ? i - 1 : i; };
   const has = (n, i) => { const a = store[kind][n]; i = clamp(Math.round(i), 0, COUNT[n] - 1); return !!(a[i] || a[i - 1] || a[i + 1]); };
-  function frame(n, i) { const a = store[kind][n]; i = clamp(Math.round(i), 0, COUNT[n] - 1); for (let d = 0; d < a.length; d++) { if (a[i - d]) return a[i - d]; if (a[i + d]) return a[i + d]; } }
+  function frame(n, i) { const a = store[kind][n]; i = pick(n, i); for (let d = 0; d < a.length; d++) { if (a[i - d]) return a[i - d]; if (a[i + d]) return a[i + d]; } }
   // 곧 나올 그림을 미리 풀어 두어, 큰 그림이 이어질 때도 끊기지 않게 합니다
-  function ahead(n, i, way) { for (let k = 1; k < 13; k++) { const im = store[kind][n][Math.round(i) + k * way]; if (im && im.run !== run) { im.run = run; im.decode().catch(() => {}); } } }
+  function ahead(n, i, way) { for (let k = 1; k < 13; k++) { const j = Math.round(i) + k * way, im = light && j % 2 ? null : store[kind][n][j]; if (im && im.run !== run) { im.run = run; im.decode().catch(() => {}); } } }
   function cover(im, x = 0, y = 0, w = W, h = H, fy = .5) { if (!im) return null; const s = Math.max(w / im.width, h / im.height), dw = im.width * s, dh = im.height * s, dx = x + (w - dw) / 2, dy = y + (h - dh) * fy; g.drawImage(im, dx, dy, dw, dh); return {dx, dy, dw, dh}; }
   const corner = (r, q) => [r * q, r * q, r * 4 * q * (1 - q), r * 4 * q * (1 - q)];
   // 버스가 화면을 가리는 동안은 천천히 지나가게 합니다
@@ -67,14 +69,19 @@
   const needA = t => (t > A.stops[1] || has('watch', 0)) && has('street', streetAt(t) + 6), needB = t => has('city', cityAt(t) + 8);
 
   // ── 그리기 ──
-  function hand(i, at, now) {                            // 초침: 렌더한 시계판의 좌표에 맞춰 그립니다
+  // 보는 사람이 어디에 있든 시계는 한국 시간을 가리킵니다
+  const seoul = () => { const t = new Date(Date.now() + 324e5); return {h: t.getUTCHours(), m: t.getUTCMinutes(), s: t.getUTCSeconds() + t.getUTCMilliseconds() / 1000}; };
+  let minute = -1;
+  function hand(i, at) {                                 // 바늘 세 개: 렌더한 시계판의 좌표에 맞춰 그립니다
     if (!window.ECOBIT_WATCH) return {c: [at.dx + at.dw / 2, at.dy + at.dh / 2], r: at.dh * .3};     // 좌표 파일을 못 받아도 이야기는 이어집니다
     const M = window.ECOBIT_WATCH[kind][clamp(Math.round(i), 0, COUNT.watch - 1)];
     const Q = (x, y) => { const q = M.map(r => r[0] * x + r[1] * y + r[2]); return [at.dx + (q[0] / q[2] + 1) / 2 * at.dw, at.dy + (1 - q[1] / q[2]) / 2 * at.dh]; };
-    const s = still ? 24 : now / 1000 + 24, f = s % 1, k = Math.floor(s) + (still ? 0 : 1 - Math.exp(-f * 22) * Math.cos(f * 46)) - 1, a = k * Math.PI / 30, sn = Math.sin(a), cs = Math.cos(a);
-    const R = (u, v) => Q(u * cs + v * sn, -u * sn + v * cs), poly = (c, ox, oy) => { g.fillStyle = c; g.beginPath(); [[-.028, -.42], [-.022, 1.62], [.022, 1.62], [.028, -.42]].forEach(([u, v], n) => { const p = R(u, v); g[n ? 'lineTo' : 'moveTo'](p[0] + ox, p[1] + oy); }); g.closePath(); g.fill(); };
+    const K = seoul(), f = K.s % 1, k = Math.floor(K.s) + (still ? 0 : 1 - Math.exp(-f * 22) * Math.cos(f * 46) - 1);     // 초침은 한 칸씩 튕기며 갑니다
     const c = Q(0, 0), e = Q(1.86, 0), r = Math.hypot(e[0] - c[0], e[1] - c[1]);
-    poly('#20304a2e', r * .035, r * .045); poly('#1d5fe6', 0, 0); g.beginPath(); g.arc(c[0], c[1], r * .054, 0, 7); g.fill();
+    const bar = (turn, from, to, w0, w1, color, lift) => { const a = turn * 2 * Math.PI, sn = Math.sin(a), cs = Math.cos(a), pts = [[-w0, from], [-w1, to], [w1, to], [w0, from]].map(([u, v]) => Q(u * cs + v * sn, -u * sn + v * cs));
+      for (const [tone, o] of [['#20304a2b', r * lift], [color, 0]]) { g.fillStyle = tone; g.beginPath(); pts.forEach((p, n) => g[n ? 'lineTo' : 'moveTo'](p[0] + o * .8, p[1] + o)); g.closePath(); g.fill(); } };
+    bar((K.h % 12 + K.m / 60) / 12, -.37, .93, .075, .075, '#3f444e', .025); bar((K.m + K.s / 60) / 60, -.37, 1.41, .05, .05, '#3f444e', .035); bar(k / 60, -.42, 1.62, .028, .022, '#1d5fe6', .045);
+    g.fillStyle = '#1d5fe6'; g.beginPath(); g.arc(c[0], c[1], r * .054, 0, 7); g.fill();
     return {c, r};
   }
   const digging = {t: 0, a: 0, i: -1};                    // 굴착기: 흐른 시간, 겹쳐 그리는 세기, 지금 그림 번호
@@ -91,7 +98,7 @@
     g = gA; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); const u = A.T / A.stops[1], im = frame('street', streetAt(A.T));
     if (u < .62) {
       const i = clamp(u / .56) * (COUNT.watch - 1), at = cover(frame('watch', i)); if (!at) return;
-      const d = hand(i, at, now), far = Math.hypot(Math.max(d.c[0], W - d.c[0]), Math.max(d.c[1], H - d.c[1])), r = ramp(u, .22, .52) * d.r * .93 + ramp(u, .44, .62) * far;
+      const d = hand(i, at), far = Math.hypot(Math.max(d.c[0], W - d.c[0]), Math.max(d.c[1], H - d.c[1])), r = ramp(u, .22, .52) * d.r * .93 + ramp(u, .44, .62) * far;
       if (r > .5) { g.save(); g.beginPath(); g.arc(d.c[0], d.c[1], r, 0, 7); g.clip(); cover(im); g.restore(); }   // 시계판 안에서 정류장이 열립니다
     } else if (P > .0005) {                              // 굴착 현장이 첫 카드로 줄어듭니다
       const q = ramp(P, 0, .42), s = slotRect, x = s.x * q, y0 = s.y * q, w = mix(W, s.w, q), h = mix(H, s.h, q);
@@ -99,7 +106,7 @@
     } else dig(cover(im));
     [[.34, .46], [.44, .68], [.62, .9]].forEach(([a, b], n) => cards[n].style.setProperty('--p', ramp(P, a, b).toFixed(3)));
   }
-  function paintB() { g = gB; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); cover(frame('city', cityAt(B.T))); }
+  function paintB() { seen = pick('city', cityAt(B.T)); g = gB; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); cover(frame('city', cityAt(B.T))); }
   function words() {
     const a = A.stops, on = still ? [A.at === 0, A.at === 1, A.at === 2, B.at === 0, B.at === 1]
       : [A.at === 0 && A.T < .5, A.at === 1 && A.T > a[1] - .9 && A.T < a[1] + .9, A.at === 2 && P > .36, B.at === 0 && B.T < .9 && y > NEXT - (kind === 'mo' ? .32 : .5), B.at === 1 && B.T > B.stops[1] - 1.1];
@@ -108,7 +115,8 @@
 
   // ── 매 순간 ──
   function step(now) {
-    const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
+    const gap = (now - last) / 1000 || 0, dt = Math.min(.15, gap); last = now;     // 화면 갱신이 밀리면 느려지는 대신 그림을 건너뜁니다
+    if (gap < .5) slow += (gap - slow) * .06; if (slow > .027) light = true; else if (slow < .019) light = false;
     // 카드: 버스가 다 지나간 뒤에만 움직입니다. 임계점 전에는 스크롤을 따라가고, 넘으면 끝까지 스스로 갑니다
     const free = A.at === 2 && (still || A.T >= A.stops[2] - .001), was = open; looked = free ? looked + dt : 0;
     if (!free || y < CARD[1] - .2) open = false; else if (y > CARD[1] && (still || looked > LOOK)) open = true;
@@ -117,11 +125,12 @@
     if (auto) { const u = clamp((auto.at += dt) / auto.time), u2 = u * u, u3 = u2 * u; P = clamp(auto.a + auto.v * (u3 - 2 * u2 + u) + (goal - auto.a) * (3 * u2 - 2 * u3)); if (u >= 1) { P = goal; auto = null; } }
     else if (P !== goal) { const n = still ? goal : P + clamp((goal - P) * (1 - Math.exp(-dt * 11)), -dt * 2.6, dt * 1.5); P = Math.abs(goal - n) < .0008 ? goal : n; }
     if (P !== from) dirtyA = true; pace = dt ? (P - from) / dt : 0;
-    if (A.at === 2 || P < .01) { if (A.step(dt, needA)) { dirtyA = true; if (A.tween) ahead('street', streetAt(A.T), A.tween.b > A.tween.a ? 1 : -1); } }   // 되돌아갈 때는 카드가 먼저 펼쳐집니다
-    if (B.step(dt, needB)) { dirtyB = true; if (B.tween) ahead('city', cityAt(B.T), B.tween.b > B.tween.a ? 1 : -1); }
+    if (A.at === 2 || P < .01) { const shown = pick('street', streetAt(A.T)); if (A.step(dt, needA)) { if (A.T < A.stops[1] * .64 || !A.tween || pick('street', streetAt(A.T)) !== shown) dirtyA = true; if (A.tween) ahead('street', streetAt(A.T), A.tween.b > A.tween.a ? 1 : -1); } }   // 되돌아갈 때는 카드가 먼저 펼쳐집니다
+    if (B.step(dt, needB)) { if (pick('city', cityAt(B.T)) !== seen) dirtyB = true; if (B.tween) ahead('city', cityAt(B.T), B.tween.b > B.tween.a ? 1 : -1); }
     $('.load').hidden = !(Math.max(A.tween ? A.waited : 0, B.tween ? B.waited : 0) > .6);
     const seeA = y < NEXT + .02 && y > -1, seeB = y > NEXT - 1.02;
     alive(dt, seeA);
+    if (still && seeA && seoul().m !== minute) { minute = seoul().m; dirtyA = true; }      // 움직임을 꺼도 시각은 맞춥니다
     if (seeA && (dirtyA || (!still && A.T < A.stops[1] * .62))) { dirtyA = false; paintA(now); }
     if (seeB && dirtyB) { dirtyB = false; paintB(); }
     words(); requestAnimationFrame(step);
@@ -147,7 +156,7 @@
   }
   const dots = NAMES.map((n, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', `${i + 1}. ${n}`); b.onclick = () => jump(i); $('.dots').append(b); return b; });
   function size() {
-    const keep = y, first = !W; W = tale.clientWidth; const h = tale.clientHeight, moved = !first && Math.abs(h - H) > 90; H = h; dpr = Math.min(devicePixelRatio || 1, 2);
+    const keep = y, first = !W; W = tale.clientWidth; const h = tale.clientHeight, moved = !first && Math.abs(h - H) > 90; H = h; dpr = Math.min(devicePixelRatio || 1, 2, W / H < .9 ? 2 : 1920 / W);     // 원본 그림보다 크게 그려도 선명해지지 않고 느려지기만 합니다
     for (const f of [filmA, filmB]) { f.width = W * dpr; f.height = H * dpr; }
     const a = tale.getBoundingClientRect(), b = slot.getBoundingClientRect(); slotRect = {x: b.left - a.left, y: b.top - a.top, w: b.width, h: b.height, r: parseFloat(getComputedStyle(cards[0]).borderRadius)};
     load(); if (moved) scrollTo({top: top() + keep * H, behavior: 'instant'}); read(); dirtyA = dirtyB = true;
@@ -158,5 +167,5 @@
   addEventListener('scroll', () => read(), {passive: true}); addEventListener('resize', size);
   document.querySelectorAll('.card img').forEach(im => im.decode().catch(() => {}));
   size(); mode(still); requestAnimationFrame(step);
-  window.__v2 = {get T() { return A.T; }, get P() { return P; }, get U() { return B.T; }, get y() { return y; }, get state() { return spot; }, get busy() { return !!(A.tween || B.tween || auto); }, MARK, jump, loaded: () => Object.values(store[kind]).reduce((n, a) => n + a.filter(Boolean).length, 0)};
+  window.__v2 = {get light() { return light; }, get T() { return A.T; }, get P() { return P; }, get U() { return B.T; }, get y() { return y; }, get state() { return spot; }, get busy() { return !!(A.tween || B.tween || auto); }, MARK, jump, loaded: () => Object.values(store[kind]).reduce((n, a) => n + a.filter(Boolean).length, 0)};
 })();
