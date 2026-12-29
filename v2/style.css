@@ -3,12 +3,14 @@
 html{background:#e9edf2}
 body{font-family:"ECOBIT Text","Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;color:#0f1f3d;word-break:keep-all;-webkit-font-smoothing:antialiased}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.story{--edge:clamp(24px,7vw,124px);--out:cubic-bezier(.16,1,.3,1);position:relative}
+.story{--bar:0px;--edge:clamp(24px,7vw,124px);--out:cubic-bezier(.16,1,.3,1);position:relative}
 .act{position:relative}
-.tale{height:calc(100vh*4.2);height:calc(100svh*4.2)}
-.brand{height:calc(100vh*2.5);height:calc(100svh*2.5)}
-.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:#f3f6fa}
+.tale{height:calc(100vh*4.2);height:calc(100lvh*4.2)}
+.brand{height:calc(100vh*2.5);height:calc(100lvh*2.5)}
+.stage{position:sticky;top:0;height:100vh;height:100lvh;overflow:hidden;background:#f3f6fa}
 .film{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+
+@supports (height:100lvh){.story{--bar:calc(100lvh - 100svh)}}
 
 /* 글자 */
 .copy{position:absolute;left:var(--edge);right:var(--edge);top:clamp(72px,12vh,132px);pointer-events:none;visibility:hidden;transition:visibility 0s .4s}
@@ -56,7 +58,7 @@ body{font-family:"ECOBIT Text","Pretendard Variable",Pretendard,"Apple SD Gothic
 .keys li:first-child{color:#1550c8}
 
 /* 마지막 로고 */
-.c4{top:50%;transform:translateY(-50%);text-align:center;color:#fff}
+.c4{top:calc(50% - var(--bar)/2);transform:translateY(-50%);text-align:center;color:#fff}
 .c4 img{display:block;width:clamp(250px,31vw,560px);height:auto;margin:0 auto;opacity:0;transform:scale(.94);transition:opacity .3s,transform .3s}
 .c4.on img{opacity:1;transform:none;transition:opacity .9s,transform 1.4s var(--out)}
 .c4>p{color:#fff;font-weight:600;font-size:clamp(17px,1.75vw,30px)}
@@ -77,7 +79,7 @@ body{font-family:"ECOBIT Text","Pretendard Variable",Pretendard,"Apple SD Gothic
 .vf .veil.sky,.v1 .veil.top,.v3 .veil.side,.v4 .veil.dark{opacity:1}
 
 /* 조작: 두 섹션이 지나가는 동안 화면에 붙어 있고, 다음 내용으로 내려가면 사라집니다 */
-.ui{position:fixed;left:0;top:0;width:100%;height:100vh;height:100svh;pointer-events:none;z-index:5;transition:opacity .35s,visibility .35s}
+.ui{position:fixed;left:0;top:0;width:100%;height:100vh;height:100dvh;pointer-events:none;z-index:5;transition:opacity .35s,visibility .35s}
 .ui.off{opacity:0;visibility:hidden}
 .ui button{pointer-events:auto}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
@@ -95,13 +97,13 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   .story{--edge:clamp(22px,6vw,64px)}.tools{top:20px;bottom:auto;right:var(--edge)}
   .copy{top:clamp(84px,12vh,150px)}
   .copy h1,.copy h2{font-size:clamp(32px,9.2vw,76px)}
-  .cards{top:clamp(178px,27vh,330px);bottom:84px;grid-template-columns:1fr;grid-template-rows:repeat(3,1fr);gap:12px}
+  .cards{top:clamp(178px,27vh,330px);bottom:calc(84px + var(--bar));grid-template-columns:1fr;grid-template-rows:repeat(3,1fr);gap:12px}
   .card{display:flex;flex-direction:column;min-height:0}
   .pic{flex:1;min-height:0;aspect-ratio:auto;max-height:none}
   .card h3{padding:11px 18px 13px;font-size:clamp(16px,4.3vw,26px)}
-  .c3{top:auto;bottom:max(96px,13vh);transform:none}
+  .c3{top:auto;bottom:calc(max(96px,13vh) + var(--bar));transform:none}
   .keys{font-size:clamp(28px,8.2vw,72px);line-height:1.26}
-  .c4{top:50%}.c4 img{width:min(72vw,520px)}.c4>p{font-size:clamp(17px,4.5vw,28px)}
+  .c4{top:calc(50% - var(--bar)/2)}.c4 img{width:min(72vw,520px)}.c4>p{font-size:clamp(17px,4.5vw,28px)}
   .v3 .veil.side{opacity:0}
   .veil.sky{background:linear-gradient(180deg,#d7e3ee 23%,#d7e3ee00 27.5%)}
   .feats{grid-template-columns:1fr;width:min(100%,300px)}
@@ -111,13 +113,13 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   .copy h1,.copy h2{font-size:clamp(56px,8vw,84px)}
   .veil.sky{background:linear-gradient(180deg,#d7e3ee 17.5%,#d7e3ee00 22%)}
   .cf h2{font-size:clamp(38px,5.7vw,60px)}.cf span{display:inline-block;margin-right:.24em}
-  .keys{font-size:clamp(42px,5.8vw,58px)}.c3{bottom:max(88px,9vh)}
+  .keys{font-size:clamp(42px,5.8vw,58px)}.c3{bottom:calc(max(88px,9vh) + var(--bar))}
   .cards{top:33vh;bottom:auto;grid-template-columns:repeat(3,1fr);grid-template-rows:auto;gap:16px}
   .pic{flex:none;aspect-ratio:1}.card h3{padding:16px 16px 18px;font-size:clamp(17px,2.35vw,25px)}
 }
 @media (max-height:560px) and (min-aspect-ratio:9/10){
   .copy{top:64px}.copy h1,.copy h2{font-size:30px}.cards{top:148px}.pic{max-height:32vh}.card h3{padding:8px 14px;font-size:15px}.keys{font-size:34px}
-  .c3,.c4{top:50%}.c4 img{width:150px}.links{margin-top:12px}.feats{margin-top:10px}.feats li{font-size:18px}
+  .c3{top:50%}.c4{top:calc(50% - var(--bar)/2)}.c4 img{width:150px}.links{margin-top:12px}.feats{margin-top:10px}.feats li{font-size:18px}
 }
 .still .copy *,.still .tags *,.still .tags li,.still .veil,.still .ui{transition:none!important}
 
