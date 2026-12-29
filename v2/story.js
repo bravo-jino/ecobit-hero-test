@@ -5,7 +5,9 @@
   const tale = $('.tale .stage'), brand = $('.brand .stage'), filmA = $('.tale .film'), filmB = $('.brand .film'), gA = filmA.getContext('2d'), gB = filmB.getContext('2d');
   const copies = [...document.querySelectorAll('.copy')], cards = [...document.querySelectorAll('.card')], slot = $('.first .pic');
   const NAMES = ['기다림', '도착', '문제', 'ECOBIT', '도심의 숲'];
-  const COUNT = {watch: 24, street: 219, city: 299}, HALT = 74;
+  const COUNT = {watch: 24, street: 219, city: 299, dig: 80, rural: 96, wire: 96}, HALT = 74;
+  // 제자리에서 계속 반복되는 움직임: 한 바퀴의 길이(초). 굴착기는 움직이는 부분만 따로 그림으로 받아 굴착 현장 위에 덧그립니다
+  const LOOP = {dig: 5.6, rural: 4.8, wire: 4.8}, DIG = window.ECOBIT_DIG || {};
   // 스크롤 위치는 모두 화면 높이의 배수입니다
   const POS = [0, .95, 1.9], REACH = .3;                 // 시계, 버스 도착, 굴착 현장
   const CARD = [1.9, 3.2];                               // 이 구간의 스크롤이 카드 세 장을 만듭니다. 이후 3.7까지는 멈춰 있습니다
@@ -39,17 +41,17 @@
   // ── 프레임 ──
   const store = {}, wait = {}, busy = {};
   // 한 장 걸러 먼저 받아 두면, 느린 인터넷에서도 장면이 끊기지 않고 나머지는 뒤이어 채워집니다
-  const plan = (n, from = 0) => [0, 1].flatMap(o => { const q = []; for (let i = from + (from + o) % 2; i < COUNT[n]; i += 2) q.push([n, i]); return q; });
+  const plan = (...N) => [0, 1].flatMap(o => N.flatMap(n => { const q = []; for (let i = o; i < COUNT[n]; i += 2) if (n !== 'city' || i) q.push([n, i]); return q; }));
   function load() {
     kind = W / H < .9 ? 'mo' : 'pc';
-    if (!store[kind]) { store[kind] = {}; for (const n in COUNT) store[kind][n] = []; busy[kind] = 0; wait[kind] = [...plan('watch'), ['city', 0], ...plan('street')]; wait[kind].more = plan('city', 1); }
+    if (!store[kind]) { store[kind] = {}; for (const n in COUNT) store[kind][n] = []; busy[kind] = 0; wait[kind] = [...plan('watch'), ['city', 0], ...plan('street')]; wait[kind].more = plan('dig', 'rural', 'wire', 'city'); }
     if (y > .3 && wait[kind].more) { const m = wait[kind].more, a = wait[kind]; a.more = null; a.push(...m); }     // 숲 장면은 스크롤을 시작한 방문자에게만 보냅니다
     pump(kind);
   }
   function pump(k) {
     while (busy[k] < 14 && wait[k].length) {
       const [n, i] = wait[k].shift(), im = new Image(), end = () => { busy[k]--; pump(k); }; busy[k]++;
-      im.onload = () => { store[k][n][i] = im; if (n === 'city') dirtyB = true; else dirtyA = true; end(); }; im.onerror = end; im.src = `frames/${n}_${k}/${String(i).padStart(3, '0')}.webp`;
+      im.onload = () => { store[k][n][i] = im; if (n === 'city') dirtyB = true; else if (n === 'watch' || n === 'street') dirtyA = true; end(); }; im.onerror = end; im.src = `frames/${n === 'rural' || n === 'wire' ? n : n + '_' + k}/${String(i).padStart(3, '0')}.webp`;
     }
   }
   const has = (n, i) => { const a = store[kind][n]; i = clamp(Math.round(i), 0, COUNT[n] - 1); return !!(a[i] || a[i - 1] || a[i + 1]); };
@@ -65,6 +67,7 @@
 
   // ── 그리기 ──
   function hand(i, at, now) {                            // 초침: 렌더한 시계판의 좌표에 맞춰 그립니다
+    if (!window.ECOBIT_WATCH) return {c: [at.dx + at.dw / 2, at.dy + at.dh / 2], r: at.dh * .3};     // 좌표 파일을 못 받아도 이야기는 이어집니다
     const M = window.ECOBIT_WATCH[kind][clamp(Math.round(i), 0, COUNT.watch - 1)];
     const Q = (x, y) => { const q = M.map(r => r[0] * x + r[1] * y + r[2]); return [at.dx + (q[0] / q[2] + 1) / 2 * at.dw, at.dy + (1 - q[1] / q[2]) / 2 * at.dh]; };
     const s = still ? 24 : now / 1000 + 24, f = s % 1, k = Math.floor(s) + (still ? 0 : 1 - Math.exp(-f * 22) * Math.cos(f * 46)) - 1, a = k * Math.PI / 30, sn = Math.sin(a), cs = Math.cos(a);
@@ -73,6 +76,16 @@
     poly('#20304a2e', r * .035, r * .045); poly('#1d5fe6', 0, 0); g.beginPath(); g.arc(c[0], c[1], r * .054, 0, 7); g.fill();
     return {c, r};
   }
+  const digging = {t: 0, a: 0, i: -1};                    // 굴착기: 흐른 시간, 겹쳐 그리는 세기, 지금 그림 번호
+  function dig(at) { const im = digging.a > 0 && at && frame('dig', digging.i), b = DIG[kind]; if (!im || !b) return; g.globalAlpha = digging.a; g.drawImage(im, at.dx + b[0] * at.dw, at.dy + b[1] * at.dh, b[2] * at.dw, b[3] * at.dh); g.globalAlpha = 1; }
+  const loops = [...document.querySelectorAll('.loop')].map(c => ({n: c.dataset.loop, g: c.getContext('2d'), i: -1}));
+  function alive(dt, see) {
+    const rest = A.at === 2 && !A.tween && A.T >= A.stops[2] - .001 && !still, half = has('dig', 0) && store[kind].dig.filter(Boolean).length > 39;
+    if (rest && half) { digging.a = 1; if (see) digging.t += dt; const i = Math.floor(digging.t / LOOP.dig * COUNT.dig) % COUNT.dig; if (i !== digging.i) { digging.i = i; dirtyA = true; } }
+    else if (digging.a > 0) { digging.a = still ? 0 : Math.max(0, digging.a - dt / .3); dirtyA = true; if (!digging.a) { digging.t = 0; digging.i = -1; } }     // 떠날 때는 원래 자세로 부드럽게 돌아갑니다
+    if (!still && see && P > .4) { beat += dt; for (const l of loops) { const i = Math.floor(beat / LOOP[l.n] * COUNT[l.n]) % COUNT[l.n], im = i !== l.i && frame(l.n, i); if (im) { l.i = i; l.g.drawImage(im, 0, 0, 792, 528); } } }
+  }
+  let beat = 0;
   function paintA(now) {
     g = gA; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); const u = A.T / A.stops[1], im = frame('street', streetAt(A.T));
     if (u < .62) {
@@ -81,8 +94,8 @@
       if (r > .5) { g.save(); g.beginPath(); g.arc(d.c[0], d.c[1], r, 0, 7); g.clip(); cover(im); g.restore(); }   // 시계판 안에서 정류장이 열립니다
     } else if (P > .0005) {                              // 굴착 현장이 스크롤한 만큼 첫 카드로 줄어듭니다
       const q = ramp(P, 0, .42), s = slotRect, x = s.x * q, y0 = s.y * q, w = mix(W, s.w, q), h = mix(H, s.h, q);
-      g.save(); g.beginPath(); g.roundRect(x, y0, w, h, corner(s.r, q)); g.clip(); cover(im, x, y0, w, h, mix(.5, kind === 'mo' ? .605 : .5, q)); g.restore();
-    } else cover(im);
+      g.save(); g.beginPath(); g.roundRect(x, y0, w, h, corner(s.r, q)); g.clip(); dig(cover(im, x, y0, w, h, mix(.5, kind === 'mo' ? .605 : .5, q))); g.restore();
+    } else dig(cover(im));
     [[.34, .46], [.45, .66], [.66, .88]].forEach(([a, b], n) => cards[n].style.setProperty('--p', ramp(P, a, b).toFixed(3)));
   }
   function paintB() { g = gB; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); cover(frame('city', cityAt(B.T))); }
@@ -101,7 +114,8 @@
     if (A.at === 2 || P < .01) { if (A.step(dt, needA)) { dirtyA = true; if (A.tween) ahead('street', streetAt(A.T), A.tween.b > A.tween.a ? 1 : -1); } }   // 되돌아갈 때는 카드가 먼저 펼쳐집니다
     if (B.step(dt, needB)) { dirtyB = true; if (B.tween) ahead('city', cityAt(B.T), B.tween.b > B.tween.a ? 1 : -1); }
     $('.load').hidden = !(Math.max(A.tween ? A.waited : 0, B.tween ? B.waited : 0) > .6);
-    const seeA = y < NEXT + .02, seeB = y > NEXT - 1.02;
+    const seeA = y < NEXT + .02 && y > -1, seeB = y > NEXT - 1.02;
+    alive(dt, seeA);
     if (seeA && (dirtyA || (!still && A.T < A.stops[1] * .62))) { dirtyA = false; paintA(now); }
     if (seeB && dirtyB) { dirtyB = false; paintB(); }
     words(); requestAnimationFrame(step);
