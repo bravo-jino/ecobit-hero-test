@@ -6,8 +6,7 @@ body{font-family:"ECOBIT Text","Pretendard Variable",Pretendard,"Apple SD Gothic
 .story{--edge:clamp(24px,7vw,124px);--out:cubic-bezier(.16,1,.3,1);position:relative}
 .act{position:relative}
 .tale{height:calc(100vh*4.2);height:calc(100svh*4.2)}
-.field{height:calc(100vh*2);height:calc(100svh*2)}
-.brand{height:calc(100vh*2.2);height:calc(100svh*2.2)}
+.brand{height:calc(100vh*2.5);height:calc(100svh*2.5)}
 .stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:#f3f6fa}
 .film{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 
