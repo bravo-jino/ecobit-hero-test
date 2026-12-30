@@ -94,7 +94,8 @@
   const pass = u => { const K = [[0, 0], [.20, .20], [.52, .46], [1, 1]]; for (let i = 1; i < 4; i++) if (u <= K[i][0]) return mix(K[i - 1][1], K[i][1], (u - K[i - 1][0]) / (K[i][0] - K[i - 1][0])); return 1; };
   const streetAt = t => t < A.stops[1] ? clamp((t / A.stops[1] - .24) / .76) * HALT : HALT + pass(clamp((t - A.stops[1]) / (A.stops[2] - A.stops[1]))) * (COUNT.street - 1 - HALT), morphAt = t => (t - B.stops[1]) / (B.stops[2] - B.stops[1]) * (COUNT.morph - 1), cityAt = t => (t - B.stops[2]) / (B.stops[3] - B.stops[2]) * (COUNT.city - 1);
   const needA = (t, first) => (t > A.stops[1] || has('watch', 0)) && has('street', streetAt(t) + 6) && (!first || near('street', streetAt(t)));
-  const plantAt = t => (t - SET[0]) / (SET[1] - SET[0]) * (COUNT.plant - 1), needB = t => t <= B.stops[1] ? has('land', 0) && (t < SET[0] - .3 || has('plant', plantAt(t) + 6)) : t < B.stops[2] ? has('morph', morphAt(t) + 6) : has('city', cityAt(t) + 8);
+  const ghosts = {}, ghost = n => { const k = n + '-' + kind; if (!ghosts[k]) { const im = ghosts[k] = new Image(); im.onload = () => { im.ok = im.done = true; dirtyB = true; }; im.onerror = () => { im.done = true; }; im.src = `assets/ghost-${k}.webp`; } return ghosts[k]; };
+  const plantAt = t => (t - SET[0]) / (SET[1] - SET[0]) * (COUNT.plant - 1), needB = t => t <= B.stops[1] ? has('land', 0) && (t > .3 || ['dig', 'wire'].every(n => ghost(n).done)) && (t < SET[0] - .3 || has('plant', plantAt(t) + 6)) : t < B.stops[2] ? has('morph', morphAt(t) + 6) : has('city', cityAt(t) + 8);
   const needBB = (t, first) => needB(t) && (!first || near(...reel(t)));
   const reel = t => t <= B.stops[1] ? ['plant', Math.max(0, plantAt(t))] : t < B.stops[2] ? ['morph', morphAt(t)] : ['city', cityAt(t)];
 
@@ -145,7 +146,7 @@
     sign(at0, q0);
     [[.34, .46], [.44, .68], [.62, .9]].forEach(([a, b], n) => cards[n].style.setProperty('--p', ramp(P, a, b).toFixed(3)));
   }
-  // 설치: 고정된 노지 그림 위에 움직이는 부분만 덧그리고, 필요 없는 전선과 굴착 자리는 점선으로 그립니다
+  // 설치: 고정된 노지 그림 위에 움직이는 부분만 덧그립니다
   const PLANT = window.ECOBIT_PLANT || {};
   const SIDE = {pc: .7, mo: .5};                         // 설치 장면에서 그림을 자르는 위치. 도심으로 바뀌는 동안 가운데로 옮겨 숲 장면과 맞춥니다
   function paintB() {
@@ -160,22 +161,8 @@
     const Q = (x, y, z) => { const q = at0.M.map(r => r[0] * x + r[1] * y + r[2] * z + r[3]); return [dx + (q[0] / q[2] + 1) / 2 * dw, dy + (1 - q[1] / q[2]) / 2 * dh]; };
     const foot = Q(0, 0, 0), zoom = 1 + .045 * ramp(T, 0, B.stops[1]); g.translate(foot[0], foot[1]); g.scale(zoom, zoom); g.translate(-foot[0], -foot[1]);
     g.drawImage(land, dx, dy, dw, dh); if (T > SET[0]) { const im = frame('plant', plantAt(T)), b = at0.box; if (im) g.drawImage(im, dx + b[0] * dw, dy + b[1] * dh, b[2] * dw, b[3] * dh); }
-    // 점선: 처음부터 b까지 그려지고, a까지 지워집니다
-    const u = Math.max(1, Math.min(W, H) / 800), line = (P3, a, b, color, w, dash) => { if (b <= a) return; const p = P3.map(v => Q(...v)), n = p.map((v, i) => i ? Math.hypot(v[0] - p[i - 1][0], v[1] - p[i - 1][1]) : 0), all = n.reduce((x, y) => x + y); let d = 0, on = false; g.beginPath();
-      for (let i = 1; i < p.length; i++) { const f = clamp((a * all - d) / n[i]), e = clamp((b * all - d) / n[i]); if (e > f) { const m = k => [mix(p[i - 1][0], p[i][0], k), mix(p[i - 1][1], p[i][1], k)]; if (!on || f > 0) g.moveTo(...m(f)); g.lineTo(...m(e)); on = true; } d += n[i]; }
-      g.strokeStyle = color; g.lineWidth = w * u; g.lineCap = 'round'; g.lineJoin = 'round'; g.setLineDash(dash ? dash.map(v => v * u) : []); g.stroke(); g.setLineDash([]); };
-    if (T > .3 && T < 4.95) {                            // 전봇대와 가공전선
-      const x = kind === 'pc' ? 1.55 : 1.02, h = kind === 'pc' ? 2.92 : 2.86, k = ramp(T, .3, .9), w = ramp(T, .7, 1.6), o = ramp(T, 4.2, 4.9), sag = (a, b, z0, z1, d) => Array.from({length: 25}, (_, i) => { const q = i / 24; return [mix(a, b, q), 0, mix(z0, z1, q) - 4 * q * (1 - q) * d]; });
-      for (const [tone, wd] of [['#ffffffd0', 5.5], ['#c2410c', 2.5]]) {
-        line([[x, 0, 0], [x, 0, h]], o, k, tone, wd, [9, 8]); line([[x - .3, 0, h - .16], [x + .3, 0, h - .16]], o, ramp(T, .7, 1), tone, wd, [9, 8]);
-        for (const e of [-.24, .24]) { line(sag(x + e, 4.4, h - .1, h + .1, .3), 0, w * (1 - o), tone, wd, [9, 8]); line(sag(0, x + e, 2.46, h - .1, .22), o, w, tone, wd, [9, 8]); }
-      }
-    }
-    if (T > .9 && T < 3.6) {                             // 굴착 자리와 땅속 전선관
-      const y0 = -.97, a = -.2, e = .2, z = -.36, k = ramp(T, .9, 1.9), o = ramp(T, 2.85, 3.5), L = [[a, y0, 0], [a, y0, z], [5, y0, z]], R = [[e, y0, 0], [e, y0, -.12], [5, y0, -.12]];
-      g.save(); g.globalAlpha = k * (1 - o) * .30; g.fillStyle = '#fff'; g.beginPath(); [...L, ...R.reverse()].forEach((v, i) => g[i ? 'lineTo' : 'moveTo'](...Q(...v))); g.fill(); g.restore(); R.reverse();
-      line(L, o, k, '#fff', 2.5, [9, 8]); line(R, o, k, '#fff', 2.5, [9, 8]); line([[0, y0, 0], [0, y0, -.24], [5, y0, -.24]], o, k, '#ffb547', 4);
-    }
+    // 필요 없어진 전봇대와 굴착 자리: 반투명하게 나타났다가 뒷문장과 함께 옅어집니다
+    for (const [n, a, top] of [['dig', .3, .74], ['wire', .6, .66]]) { const im = ghost(n), k = ramp(T, a, a + .9) * (1 - ramp(T, 2.7, 4.1)) * top; if (k > 0 && im.ok) { g.globalAlpha = k; g.drawImage(im, dx, dy, dw, dh); g.globalAlpha = 1; } }
   }
   function words() {
     const a = A.stops, b = B.stops, on = still ? [A.at === 0, A.at === 1, A.at === 2, B.at < 2, B.at === 2, B.at === 3]
