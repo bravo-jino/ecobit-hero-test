@@ -5,7 +5,7 @@
   const tale = $('.tale .stage'), brand = $('.brand .stage'), filmA = $('.tale .film'), filmB = $('.brand .film'), gA = filmA.getContext('2d'), gB = filmB.getContext('2d');
   const copies = [...document.querySelectorAll('.copy')], cards = [...document.querySelectorAll('.card')], slot = $('.first .pic');
   const NAMES = ['기다림', '도착', '문제', '설치', 'ECOBIT', '도심의 숲'];
-  const COUNT = {watch: 24, street: 219, city: 150, dig: 80, rural: 96, wire: 96, land: 1, plant: 120, morph: 144}, HALT = 74;
+  const COUNT = {watch: 24, street: 219, city: 150, dig: 80, rural: 96, wire: 96, land: 1, plant: 60, morph: 72}, HALT = 74;
   // 제자리에서 계속 반복되는 움직임: 한 바퀴의 길이(초). 굴착기는 움직이는 부분만 따로 그림으로 받아 굴착 현장 위에 덧그립니다
   const LOOP = {dig: 5.6, rural: 4.8, wire: 4.8}, DIG = window.ECOBIT_DIG || {};
   // 스크롤 위치는 모두 화면 높이의 배수입니다
@@ -74,7 +74,7 @@
   }
   function pump(k) {
     while (busy[k] < 24 && wait[k].length) {
-      const [n, i] = wait[k].shift(), end = () => { busy[k]--; pump(k); }, url = `${n === 'city' ? 'real/' : ''}frames/${isLoop(n) && n !== 'dig' ? n : n + '_' + k}/${String(i).padStart(3, '0')}.webp${n === 'watch' ? '?v=4' : n === 'city' ? '?v=4' : ''}`; busy[k]++;     // 바늘이 그려진 예전 시계 그림이 섞이지 않게 합니다
+      const [n, i] = wait[k].shift(), end = () => { busy[k]--; pump(k); }, url = `${'city land plant morph'.includes(n) ? 'real/' : ''}frames/${isLoop(n) && n !== 'dig' ? n : n + '_' + k}/${String(i).padStart(3, '0')}.webp${n === 'watch' ? '?v=4' : 'city land plant morph'.includes(n) ? '?v=6' : ''}`; busy[k]++;     // 바늘이 그려진 예전 시계 그림이 섞이지 않게 합니다
       const got = im => { store[k][n][i] = im; if (n === 'city' || n === 'land' || n === 'plant' || n === 'morph') dirtyB = true; else if (n === 'watch' || n === 'street') dirtyA = true; end(); }, tag = () => { const im = new Image(); im.onload = () => got(im); im.onerror = end; im.src = url; };
       if (plain) tag(); else fetched(url).then(got, tag);
     }
@@ -145,8 +145,6 @@
     if (n === 'plant') return paintField(T);
     const im = frame(n, i), k = n === 'city' ? 1 : ramp(T, B.stops[1], B.stops[2]); if (!im) return; g.clearRect(0, 0, W, H); const s = Math.max(W / im.width, H / im.height), dw = im.width * s, dh = im.height * s;
     g.drawImage(im, (W - dw) * mix(SIDE[kind], .5, k), (H - dh) * mix(.72, .5, k), dw, dh);
-    const a = n === 'morph' ? ramp(T, B.stops[2] - .62, B.stops[2]) : 0, to = a > 0 && frame('city', 0);     // 노지에서 도심이 된 뒤 실사풍 도심으로 부드럽게 겹쳐 넘어갑니다
-    if (to) { g.globalAlpha = a; cover(to); g.globalAlpha = 1; }
   }
   function paintField(T) {
     const at0 = PLANT[kind], land = frame('land', 0); if (!land || !at0) return; g.clearRect(0, 0, W, H);
