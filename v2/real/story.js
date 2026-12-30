@@ -5,7 +5,7 @@
   const tale = $('.tale .stage'), brand = $('.brand .stage'), filmA = $('.tale .film'), filmB = $('.brand .film'), gA = filmA.getContext('2d'), gB = filmB.getContext('2d');
   const copies = [...document.querySelectorAll('.copy')], cards = [...document.querySelectorAll('.card')], slot = $('.first .pic');
   const NAMES = ['기다림', '도착', '문제', '설치', 'ECOBIT', '도심의 숲'];
-  const COUNT = {watch: 24, street: 110, city: 150, dig: 80, rural: 96, wire: 96, land: 1, plant: 60, morph: 72}, HALT = 37;
+  const COUNT = {watch: 24, street: 219, city: 240, dig: 80, rural: 96, wire: 96, land: 1, plant: 120, morph: 144}, HALT = 74;
   // 제자리에서 계속 반복되는 움직임: 한 바퀴의 길이(초). 굴착기는 움직이는 부분만 따로 그림으로 받아 굴착 현장 위에 덧그립니다
   const LOOP = {dig: 5.6, rural: 4.8, wire: 4.8}, DIG = window.ECOBIT_DIG || {};
   // 스크롤 위치는 모두 화면 높이의 배수입니다
@@ -74,7 +74,7 @@
   }
   function pump(k) {
     while (busy[k] < 24 && wait[k].length) {
-      const [n, i] = wait[k].shift(), end = () => { busy[k]--; pump(k); }, url = `${'watch city land plant morph street dig rural wire'.includes(n) ? 'real/' : ''}frames/${isLoop(n) && n !== 'dig' ? n : n + '_' + k}/${String(i).padStart(3, '0')}.webp${'watch city land plant morph street dig rural wire'.includes(n) ? '?v=10' : ''}`; busy[k]++;     // 바늘이 그려진 예전 시계 그림이 섞이지 않게 합니다
+      const [n, i] = wait[k].shift(), end = () => { busy[k]--; pump(k); }, url = `${'watch city land plant morph street dig rural wire'.includes(n) ? 'real/' : ''}frames/${isLoop(n) && n !== 'dig' ? n : n + '_' + k}/${String(i).padStart(3, '0')}.webp${'watch city land plant morph street dig rural wire'.includes(n) ? '?v=13' : ''}`; busy[k]++;     // 바늘이 그려진 예전 시계 그림이 섞이지 않게 합니다
       const got = im => { store[k][n][i] = im; if (n === 'city' || n === 'land' || n === 'plant' || n === 'morph') dirtyB = true; else if (n === 'watch' || n === 'street') dirtyA = true; end(); }, tag = () => { const im = new Image(); im.onload = () => got(im); im.onerror = end; im.src = url; };
       if (plain) tag(); else fetched(url).then(got, tag);
     }
