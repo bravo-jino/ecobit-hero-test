@@ -113,6 +113,11 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   .feats{grid-template-columns:1fr;width:min(100%,300px)}
   .feats li{padding:7px 2px;font-size:clamp(19px,5.2vw,27px)}
 }
+@media (max-width:699px) and (max-aspect-ratio:9/10){
+  .dots{padding:0 6.8px}.dots button{position:relative;width:30.6px;height:37.4px}
+  .dots button::after{content:"";position:absolute;inset:-4px 0}
+  .dots button::before{width:6.8px;height:6.8px}.dots [aria-current]::before{width:22.1px}
+}
 @media (min-width:700px) and (max-aspect-ratio:9/10){
   .copy h1,.copy h2{font-size:clamp(56px,8vw,84px)}
   .veil.sky{background:linear-gradient(180deg,#d7e3ee 17.5%,#d7e3ee00 22%)}

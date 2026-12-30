@@ -95,7 +95,7 @@
   const streetAt = t => t < A.stops[1] ? clamp((t / A.stops[1] - .24) / .76) * HALT : HALT + pass(clamp((t - A.stops[1]) / (A.stops[2] - A.stops[1]))) * (COUNT.street - 1 - HALT), morphAt = t => (t - B.stops[1]) / (B.stops[2] - B.stops[1]) * (COUNT.morph - 1), cityAt = t => (t - B.stops[2]) / (B.stops[3] - B.stops[2]) * (COUNT.city - 1);
   const needA = (t, first) => (t > A.stops[1] || has('watch', 0)) && has('street', streetAt(t) + 6) && (!first || near('street', streetAt(t)));
   const ghosts = {}, ghost = n => { const k = n + '-' + kind; if (!ghosts[k]) { const im = ghosts[k] = new Image(); im.onload = () => { im.ok = im.done = true; dirtyB = true; }; im.onerror = () => { im.done = true; }; im.src = `assets/ghost-${k}.webp`; } return ghosts[k]; };
-  const plantAt = t => (t - SET[0]) / (SET[1] - SET[0]) * (COUNT.plant - 1), needB = t => t <= B.stops[1] ? has('land', 0) && (t > .3 || ['dig', 'wire'].every(n => ghost(n).done)) && (t < SET[0] - .3 || has('plant', plantAt(t) + 6)) : t < B.stops[2] ? has('morph', morphAt(t) + 6) : has('city', cityAt(t) + 8);
+  const plantAt = t => (t - SET[0]) / (SET[1] - SET[0]) * (COUNT.plant - 1), needB = t => t <= B.stops[1] ? has('land', 0) && (t > .3 || ['duct', 'wire'].every(n => ghost(n).done)) && (t < SET[0] - .3 || has('plant', plantAt(t) + 6)) : t < B.stops[2] ? has('morph', morphAt(t) + 6) : has('city', cityAt(t) + 8);
   const needBB = (t, first) => needB(t) && (!first || near(...reel(t)));
   const reel = t => t <= B.stops[1] ? ['plant', Math.max(0, plantAt(t))] : t < B.stops[2] ? ['morph', morphAt(t)] : ['city', cityAt(t)];
 
@@ -161,8 +161,8 @@
     const Q = (x, y, z) => { const q = at0.M.map(r => r[0] * x + r[1] * y + r[2] * z + r[3]); return [dx + (q[0] / q[2] + 1) / 2 * dw, dy + (1 - q[1] / q[2]) / 2 * dh]; };
     const foot = Q(0, 0, 0), zoom = 1 + .045 * ramp(T, 0, B.stops[1]); g.translate(foot[0], foot[1]); g.scale(zoom, zoom); g.translate(-foot[0], -foot[1]);
     g.drawImage(land, dx, dy, dw, dh); if (T > SET[0]) { const im = frame('plant', plantAt(T)), b = at0.box; if (im) g.drawImage(im, dx + b[0] * dw, dy + b[1] * dh, b[2] * dw, b[3] * dh); }
-    // 필요 없어진 전봇대와 굴착 자리: 반투명하게 나타났다가 뒷문장과 함께 옅어집니다
-    for (const [n, a, top] of [['dig', .3, .74], ['wire', .6, .66]]) { const im = ghost(n), k = ramp(T, a, a + .9) * (1 - ramp(T, 2.7, 4.1)) * top; if (k > 0 && im.ok) { g.globalAlpha = k; g.drawImage(im, dx, dy, dw, dh); g.globalAlpha = 1; } }
+    // 필요 없어진 전봇대와 지하 공동구: 반투명하게 나타났다가 뒷문장과 함께 옅어집니다
+    for (const [n, a, top] of [['duct', .3, .86], ['wire', .6, .66]]) { const im = ghost(n), k = ramp(T, a, a + .9) * (1 - ramp(T, 2.7, 4.1)) * top; if (k > 0 && im.ok) { g.globalAlpha = k; g.drawImage(im, dx, dy, dw, dh); g.globalAlpha = 1; } }
   }
   function words() {
     const a = A.stops, b = B.stops, on = still ? [A.at === 0, A.at === 1, A.at === 2, B.at < 2, B.at === 2, B.at === 3]
