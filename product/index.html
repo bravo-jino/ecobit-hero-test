@@ -6,12 +6,15 @@
 <meta name="description" content="외부 전력 없이 태양광으로 운영하는 저전력 전자종이 버스정보안내기 ECOBIT의 화면, 구조, 운영 기간, 내구성과 라인업을 소개합니다.">
 <title>ECOBIT 제품 특징</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="product.css?v=14">
+<link rel="stylesheet" href="product.css?v=22">
 </head>
 <body>
 <header class="bar">
   <a class="name" href="#top" lang="en">ECOBIT</a>
-  <a class="jump" href="#top">라인업</a>
+  <details class="menu"><summary>특징 보기</summary><div>
+    <button type="button" data-to="3">낮과 밤에 보이는 모습</button><button type="button" data-to="4">화면을 이루는 부품</button><button type="button" data-to="5">해가 없어도 최대 35일</button>
+    <button type="button" data-to="6">바람을 견디는 설계</button><button type="button" data-to="7">비와 먼지를 막는 등급</button><button type="button" data-to="8">녹에 강한 소재</button><button type="button" data-to="9">모델 고르기</button>
+  </div></details>
   <a class="ask" href="https://www.ecobit.co.kr/contact">도입 문의</a>
 </header>
 <main class="ride" id="top" data-at="0">
@@ -25,6 +28,10 @@
     <h1>햇빛으로 켜는<br>버스정보안내기</h1>
     <p>외부 전력 없이 태양광으로 운영하고,<br> 저전력 전자종이로 도착 정보를 전합니다.</p>
   </div></section>
+  <section class="paper">
+    <picture><source media="(max-aspect-ratio:9/10)" srcset="assets/screen-mo.webp"><img src="assets/screen.webp" alt="ECOBIT 전자종이 화면. 115번 3분, 181번 3분, 307번 2분, 1002번 잠시 후 도착" decoding="async"></picture>
+    <div class="note"><h2>햇빛 아래에서도<br> 종이처럼 읽힙니다</h2><p>저전력 전자종이에 도착 정보를 표시합니다.</p></div>
+  </section>
   <section class="panel"><div class="text">
     <h2>한낮에도, 한밤에도<br> 선명하게</h2>
     <p>낮에는 햇빛 아래서도, 밤에는 화면 조명으로.<br> 가운데 손잡이를 움직여 비교해 보세요.</p>
@@ -64,17 +71,10 @@
   </div>
   <button class="hold" type="button">움직임 멈추기</button>
 
-  <nav class="rail" aria-label="제품 특징">
-    <div class="track">
-      <div class="stops"><button type="button">첫 화면</button><button type="button">화면</button><button type="button">구조</button><button type="button">35일 운영</button><button type="button">내풍압</button><button type="button">방수·방진</button><button type="button">내부식성</button><button type="button">라인업</button></div>
-      <svg class="bus" viewBox="0 0 40 24" width="40" height="24" aria-hidden="true"><rect x="1" y="1" width="38" height="18" rx="4.5" fill="#fff"/><path d="M5 5h7v6H5zM14 5h7v6h-7zM23 5h7v6h-7zM32 5h5v6h-5z" fill="#1550c8"/><circle cx="10" cy="19.500" r="3.500" fill="#0f1f3d" stroke="#fff"/><circle cx="30" cy="19.500" r="3.500" fill="#0f1f3d" stroke="#fff"/></svg>
-    </div>
-    <button class="prev" type="button" aria-label="이전 특징"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.500 4-6 6 6 6"/></svg></button>
-    <button class="next" type="button" aria-label="다음 특징"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.500 4 6 6-6 6"/></svg></button>
-  </nav>
+  <button class="more" type="button"><span>화면을 가까이서 볼까요?</span><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3v12M4 10l5 5 5-5"/></svg></button>
 </div>
 </main>
 <footer>ECOBIT · 삼원FA</footer>
-<script src="product.js?v=12"></script>
+<script src="product.js?v=20"></script>
 </body>
 </html>
