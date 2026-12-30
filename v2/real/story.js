@@ -146,11 +146,10 @@
     [[.34, .46], [.44, .68], [.62, .9]].forEach(([a, b], n) => cards[n].style.setProperty('--p', ramp(P, a, b).toFixed(3)));
   }
   // 설치: 고정된 노지 그림 위에 움직이는 부분만 덧그리고, 필요 없는 전선과 굴착 자리는 점선으로 그립니다
-  const PLANT = window.ECOBIT_PLANT || {}, tags = {wire: $('.tags .wire'), dig: $('.tags .dig')};
+  const PLANT = window.ECOBIT_PLANT || {};
   const SIDE = {pc: .7, mo: .5};                         // 설치 장면에서 그림을 자르는 위치. 도심으로 바뀌는 동안 가운데로 옮겨 숲 장면과 맞춥니다
   function paintB() {
     const T = B.T, [n, i] = reel(T); seen = n + pick(n, i); g = gB; g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    for (const [k, a, b] of [['wire', 1.1, 4.5], ['dig', 1.5, 3.1]]) { tags[k].classList.toggle('on', T > a && T < B.stops[1] + .12); tags[k].classList.toggle('no', T > b); }
     if (n === 'plant') return paintField(T);
     const im = frame(n, i), k = n === 'city' ? 1 : ramp(T, B.stops[1], B.stops[2]); if (!im) return; g.clearRect(0, 0, W, H); const s = Math.max(W / im.width, H / im.height), dw = im.width * s, dh = im.height * s;
     g.drawImage(im, (W - dw) * mix(SIDE[kind], .5, k), (H - dh) * mix(.72, .5, k), dw, dh);
@@ -177,8 +176,6 @@
       g.save(); g.globalAlpha = k * (1 - o) * .30; g.fillStyle = '#fff'; g.beginPath(); [...L, ...R.reverse()].forEach((v, i) => g[i ? 'lineTo' : 'moveTo'](...Q(...v))); g.fill(); g.restore(); R.reverse();
       line(L, o, k, '#fff', 2.5, [9, 8]); line(R, o, k, '#fff', 2.5, [9, 8]); line([[0, y0, 0], [0, y0, -.24], [5, y0, -.24]], o, k, '#ffb547', 4);
     }
-    const low = kind === 'mo' ? H - bar - 98 : H, put = (el, p) => { const q = Q(...p); el.style.transform = `translate(${(foot[0] + (q[0] - foot[0]) * zoom).toFixed(1)}px,${Math.min(low, foot[1] + (q[1] - foot[1]) * zoom).toFixed(1)}px) translate(-50%,-50%)`; };
-    put(tags.wire, kind === 'pc' ? [.86, 0, 2.02] : [.80, 0, 1.92]); put(tags.dig, kind === 'pc' ? [H < 480 ? -2.7 : -.72, -.97, -.24] : [-.70, -.97, -.24]);
   }
   function words() {
     const a = A.stops, b = B.stops, on = still ? [A.at === 0, A.at === 1, A.at === 2, B.at < 2, B.at === 2, B.at === 3]

@@ -50,15 +50,6 @@ body{font-family:"ECOBIT Text","Pretendard Variable",Pretendard,"Apple SD Gothic
 .cf.on.told span+span i{transition-delay:0s}
 .cf>p{color:#14233f;font-weight:650;font-size:clamp(16px,1.6vw,27px)}
 .cf.on:not(.told)>p{opacity:0;transform:translateY(12px);transition:opacity .25s,transform .25s}
-.tags{list-style:none;padding:0}
-.tags li{position:absolute;left:0;top:0;display:flex;align-items:center;padding:.5em .95em;border-radius:99px;background:#fff;color:#a8380a;font-size:clamp(16px,1.25vw,22px);font-weight:700;letter-spacing:-.035em;line-height:1.3;white-space:nowrap;box-shadow:0 6px 22px #14233f2e;opacity:0;transition:opacity .35s,background .4s,color .4s}
-.tags .on{opacity:1}
-.tags span{display:grid;grid-template-columns:0fr;transition:grid-template-columns .6s var(--out)}
-.tags i{overflow:hidden;min-width:0;font-style:normal;opacity:0;transition:opacity .4s .12s}
-.tags .no{background:#1550c8;color:#fff}
-.tags .no span{grid-template-columns:1fr}
-.tags .no i{opacity:1}
-.tags .no i::before{content:"\00a0"}
 
 /* 제품 키워드 */
 .c3{top:50%;transform:translateY(-50%)}
@@ -134,7 +125,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   .copy{top:64px}.copy h1,.copy h2{font-size:30px}.cards{top:148px}.pic{max-height:32vh}.card h3{padding:8px 14px;font-size:15px}.keys{font-size:34px}
   .c3{top:50%}.c4{top:calc(50% - var(--bar)/2)}.c4 img{width:150px}.c4>.title{font-size:24px}.links{margin-top:12px}.feats{margin-top:10px}.feats li{font-size:18px}
 }
-.still .copy *,.still .tags *,.still .tags li,.still .veil,.still .ui{transition:none!important}
+.still .copy *,.still .veil,.still .ui{transition:none!important}
 
 /* 처음 나타날 때 멈칫하지 않도록 미리 그려 둡니다 */
 .card{will-change:transform,opacity}.copy i{will-change:transform,opacity}
