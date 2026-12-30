@@ -18,7 +18,7 @@
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ramp = (v, a, b) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   let bar = 0, g = gA, W = 0, H = 0, dpr = 1, kind = '', still = calm.matches, y = 0, P = 0, spot = 0, last = 0, slotRect = null, dirtyA = true, dirtyB = true, run = 0;
-  let slow = 1 / 60, light = false, seen = -1;           // 최근 갱신 간격, 버거운 기기에서는 그림을 한 장 걸러 쓰기, 마지막으로 그린 숲 그림
+  let slow = 1 / 60, light = false;                      // 최근 갱신 간격, 버거운 기기에서는 그림을 한 장 걸러 쓰기
 
   // ── 정해진 시간표(초)를 따라 스스로 재생되는 부분 ──
   function player(stops) {
@@ -112,13 +112,42 @@
   const near = (n, i) => { const a = store[kind][n], r = reels[kind]?.[n]; i = clamp(Math.round(i), 0, COUNT[n] - 1); if (a[i]?.width || a[i - 1]?.width) return true; center[n] = i; used[n] = performance.now(); for (let d = 0; d < 4; d++) { ask(n, i + d); ask(n, i - d); } return !!r && [...r.map.keys()].some(j => Math.abs(j - i) < 4); };
   // 곧 나올 그림을 미리 풀어 두어, 큰 그림이 이어질 때도 끊기지 않게 합니다
   function ahead(n, i, way) { if (!isLoop(n)) course[n] = way; const skip = light || !isLoop(n) && late > 11 || !isLoop(n) && n !== 'watch' && brisk.includes(n); for (let k = 1; k < (isLoop(n) ? 6 : 11); k++) { let j = Math.round(i) + k * way; if (isLoop(n)) j = (j + COUNT[n]) % COUNT[n]; if (skip && j % 2 && j < COUNT[n] - 1) continue; const im = store[kind][n][j]; if (im && !im.width) ask(n, j); else if (im && im.run !== run) { im.run = run; im.decode().catch(() => {}); } } }
-  function cover(im, x = 0, y = 0, w = W, h = H, fy = .5) { if (!im) return null; const s = Math.max(w / im.width, h / im.height), dw = im.width * s, dh = im.height * s, dx = x + (w - dw) / 2, dy = y + (h - dh) * fy; g.drawImage(im, dx, dy, dw, dh); return {dx, dy, dw, dh}; }
+  // 그림은 1초에 36장 안팎이라 60번 갱신되는 화면에서는 박자가 어긋나 끊겨 보입니다. 두 그림 사이의 순간은, 미리 계산해 둔 카메라 움직임만큼 두 그림을 옮겨 겹쳐서 채웁니다
+  const FLOW = window.ECOBIT_FLOW || {}, ONE = [1, 0, 0, 0, 1, 0], FULL = {pc: [1920, 1080], mo: [1080, 1920]};
+  const flow = (n, i) => { const f = FLOW[n + '_' + kind]?.[i]; return f && f.slice(0, 6).some(Boolean) ? shift(f) : ONE; }, shift = f => ONE.map((v, k) => v + f[k] / 1e5);
+  const both = (a, b) => a === ONE ? b : b === ONE ? a : [a[0] * b[0] + a[1] * b[3], a[0] * b[1] + a[1] * b[4], a[0] * b[2] + a[1] * b[5] + a[2], a[3] * b[0] + a[4] * b[3], a[3] * b[1] + a[4] * b[4], a[3] * b[2] + a[4] * b[5] + a[5]];
+  const back = m => { if (m === ONE) return m; const [a, b, c, d, e, f] = m, k = a * e - b * d; return [e / k, -b / k, (b * f - c * e) / k, -d / k, a / k, (c * d - a * f) / k]; };
+  const some = (m, f) => m === ONE ? m : m.map((v, k) => mix(ONE[k], v, f));
+  function between(n, x) {
+    const loop = isLoop(n), N = COUNT[n], im = frame(n, x), box = im && (loop ? [im.width, im.height] : n === 'plant' || n === 'land' ? [im.width, im.height] : FULL[kind]); if (!im) return null;
+    const s = !loop && n !== 'watch' && (light || late > 11 || brisk.includes(n)) ? 2 : 1, i = clamp(Math.floor(x / s) * s, 0, N - 1), j = loop ? (i + s) % N : Math.min(N - 1, i + s), f = i === j ? 0 : clamp((x - i) / (loop ? s : j - i));
+    const got = q => reels[kind]?.[n]?.map.get(q) || (store[kind][n][q]?.width ? store[kind][n][q] : null); if (f > .004) ask(n, j); if (f < .996) ask(n, i);
+    const a = got(i), b = got(j), M = i === j ? ONE : s === 2 && j - i === 2 ? both(flow(n, i + 1), flow(n, i)) : flow(n, i);
+    return {width: box[0], height: box[1], lay(dx, dy, dw, dh) {
+      const put = (p, m) => { if (m === ONE) return g.drawImage(p, dx, dy, dw, dh); g.save(); g.translate(dx + dw / 2, dy + dh / 2); g.transform(m[0], m[3], m[1], m[4], m[2] * dw, m[5] * dw); g.drawImage(p, -dw / 2, -dh / 2, dw, dh); g.restore(); };
+      if (a && f <= .004) return put(a, ONE); if (b && f >= .996) return put(b, ONE); if (!a && !b) return put(im, ONE);
+      const k = g.globalAlpha, h = some(M, f), hb = M === ONE ? ONE : both(h, back(M)), only = !a || !b || light;
+      if (M !== ONE && k === 1) put(a || b, ONE);        // 옮긴 그림의 가장자리에 빈틈이 생기지 않게 바탕을 깝니다
+      if (only) return a && (!b || f < .5) ? put(a, h) : put(b, hb);
+      put(a, h); g.globalAlpha = k * f; put(b, hb); g.globalAlpha = k;
+      // 버스와 제품은 배경과 다르게 움직이므로, 그 자리만 오려 제 움직임대로 다시 그립니다
+      const own = FLOW[n + '_' + kind]?.[i]; if (!own || own.length < 8) return;
+      let m = shift(own[6]); if (s === 2 && j - i === 2) { const o = FLOW[n + '_' + kind][i + 1]; if (!o || o.length < 8) return; m = both(shift(o[6]), m); }
+      const o = some(m, f), ob = both(o, back(m)), cx = dx + dw / 2, cy = dy + dh / 2; g.save(); g.beginPath();
+      for (const p of own.slice(7)) for (let q = 0; q < p.length; q += 2) { const u = p[q] / 1e4, v = p[q + 1] / 1e4; g[q ? 'lineTo' : 'moveTo'](cx + (o[0] * u + o[1] * v + o[2]) * dw, cy + (o[3] * u + o[4] * v + o[5]) * dw); }
+      g.clip(); put(a, o); g.globalAlpha = k * f; put(b, ob); g.restore();
+    }};
+  }
+  function cover(im, x = 0, y = 0, w = W, h = H, fy = .5) { if (!im) return null; const s = Math.max(w / im.width, h / im.height), dw = im.width * s, dh = im.height * s, dx = x + (w - dw) / 2, dy = y + (h - dh) * fy; if (im.lay) im.lay(dx, dy, dw, dh); else g.drawImage(im, dx, dy, dw, dh); return {dx, dy, dw, dh}; }
   const corner = (r, q) => [r * q, r * q, r * 4 * q * (1 - q), r * 4 * q * (1 - q)];
   // 버스가 화면을 가리는 동안은 천천히 지나가게 합니다
   const pass = u => { const K = [[0, 0], [.20, .20], [.52, .46], [1, 1]]; for (let i = 1; i < 4; i++) if (u <= K[i][0]) return mix(K[i - 1][1], K[i][1], (u - K[i - 1][0]) / (K[i][0] - K[i - 1][0])); return 1; };
   const streetAt = t => t < A.stops[1] ? clamp((t / A.stops[1] - .24) / .76) * HALT : HALT + pass(clamp((t - A.stops[1]) / (A.stops[2] - A.stops[1]))) * (COUNT.street - 1 - HALT), morphAt = t => (t - B.stops[1]) / (B.stops[2] - B.stops[1]) * (COUNT.morph - 1), cityAt = t => (t - B.stops[2]) / (B.stops[3] - B.stops[2]) * (COUNT.city - 1);
   const needA = (t, first, way) => (t > A.stops[1] || has('watch', 0)) && has('street', streetAt(t) + 6 * way) && (!first || near('street', streetAt(t)));
-  const ghosts = {}, ghost = n => { const k = n + '-' + kind; if (!ghosts[k]) { const im = ghosts[k] = new Image(); im.onload = () => { im.ok = im.done = true; dirtyB = true; }; im.onerror = () => { im.done = true; }; im.src = `assets/ghost-${k}.webp`; } return ghosts[k]; };
+  const ghosts = {}, ghost = n => {                       // 처음 그리는 순간에 멈칫하지 않도록 별도 작업 공간에서 미리 풀어 둡니다
+    const k = n + '-' + kind; if (ghosts[k]) return ghosts[k]; const o = ghosts[k] = {}, url = `assets/ghost-${k}.webp`, ok = m => { o.pic = m; o.ok = o.done = true; dirtyB = true; };
+    const tag = () => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => { o.done = true; }; im.src = url; }; if (plain) tag(); else fetched(url).then(develop).then(ok, tag); return o;
+  };
   const plantAt = t => (t - SET[0]) / (SET[1] - SET[0]) * (COUNT.plant - 1), needB = (t, way = 1) => t <= B.stops[1] ? has('land', 0) && (t > .3 || ['duct', 'wire'].every(n => ghost(n).done)) && (t < SET[0] - .3 || has('plant', plantAt(t) + 6 * way)) : t < B.stops[2] ? has('morph', morphAt(t) + 6 * way) : has('city', cityAt(t) + 8 * way);
   const needBB = (t, first, way) => needB(t, way) && (!first || near(...reel(t)));
   const reel = t => t <= B.stops[1] ? ['plant', Math.max(0, plantAt(t))] : t < B.stops[2] ? ['morph', morphAt(t)] : ['city', cityAt(t)];
@@ -129,7 +158,7 @@
   let minute = -1;
   function hand(i, at) {                                 // 바늘 세 개: 렌더한 시계판의 좌표에 맞춰 그립니다
     if (!window.ECOBIT_WATCH) return {c: [at.dx + at.dw / 2, at.dy + at.dh / 2], r: at.dh * .3};     // 좌표 파일을 못 받아도 이야기는 이어집니다
-    const M = window.ECOBIT_WATCH[kind][clamp(Math.round(i), 0, COUNT.watch - 1)];
+    const at0 = clamp(i, 0, COUNT.watch - 1), m0 = window.ECOBIT_WATCH[kind][Math.floor(at0)], m1 = window.ECOBIT_WATCH[kind][Math.ceil(at0)], M = m0.map((r, p) => r.map((v, q) => mix(v, m1[p][q], at0 % 1)));
     const Q = (x, y) => { const q = M.map(r => r[0] * x + r[1] * y + r[2]); return [at.dx + (q[0] / q[2] + 1) / 2 * at.dw, at.dy + (1 - q[1] / q[2]) / 2 * at.dh]; };
     const K = seoul(), f = K.s % 1, k = Math.floor(K.s) + (still ? 0 : 1 - Math.exp(-f * 22) * Math.cos(f * 46) - 1);     // 초침은 한 칸씩 튕기며 갑니다
     const c = Q(0, 0), e = Q(1.86, 0), r = Math.hypot(e[0] - c[0], e[1] - c[1]);
@@ -140,25 +169,33 @@
     return {c, r};
   }
   const digging = {t: 0, a: 0, i: -1};                    // 굴착기: 흐른 시간, 겹쳐 그리는 세기, 지금 그림 번호
-  function dig(at) { const im = digging.a > 0 && at && frame('dig', digging.i), b = DIG[kind]; if (!im || !b) return; g.globalAlpha = digging.a; g.drawImage(im, at.dx + b[0] * at.dw, at.dy + b[1] * at.dh, b[2] * at.dw, b[3] * at.dh); g.globalAlpha = 1; }
+  function dig(at) { const im = digging.a > 0 && at && between('dig', digging.i), b = DIG[kind]; if (!im || !b) return; g.globalAlpha = digging.a; im.lay(at.dx + b[0] * at.dw, at.dy + b[1] * at.dh, b[2] * at.dw, b[3] * at.dh); g.globalAlpha = 1; }
   // 굴착하는 까닭: 구덩이 위에 '전력망 연결공사'를 띄우고, 화면이 카드로 줄어들면 그림의 왼쪽 위로 옮깁니다. 자리는 그림에 대한 비율입니다(이름표 아래쪽, 지시선 끝)
   const volt = $('.volt'), VOLT = {pc: [.150, .39, .485], mo: [.205, .475, .60]};
+  let signed = false, pinned = '';
   function sign(at, q) {
-    const on = !!at && streetAt(A.T) > COUNT.street * .84; volt.classList.toggle('on', on); if (!on) return;
+    const on = !!at && streetAt(A.T) > COUNT.street * .84; if (on !== signed) { signed = on; pinned = ''; volt.classList.toggle('on', on); } if (!on) return;
+    const pin = [at.dx, at.dy, at.dw, q, W, H].map(v => v.toFixed(2)).join(); if (pin === pinned) return; pinned = pin;     // 자리가 그대로면 다시 재지 않습니다
     const [u, v, e] = VOLT[kind], w = volt.offsetWidth, h = volt.offsetHeight, s = slotRect, x = at.dx + u * at.dw, y = at.dy + v * at.dh, k = mix(1, clamp(s.w * .37 / w, .8, 1), q), l = clamp(x - w / 2, 16, W - w - 16);
     volt.style.transform = `translate(${mix(l, s.x + 10, q).toFixed(1)}px,${mix(y - h, s.y + 10, q).toFixed(1)}px) scale(${k.toFixed(3)})`;
-    volt.style.setProperty('--x', clamp(x - l, 18, w - 18).toFixed(1) + 'px'); volt.style.setProperty('--l', ((e - v) * at.dh).toFixed(1) + 'px'); volt.style.setProperty('--a', clamp(1 - q * 5).toFixed(2));
+    if (!q) { volt.style.setProperty('--x', clamp(x - l, 18, w - 18).toFixed(1) + 'px'); volt.style.setProperty('--l', ((e - v) * at.dh).toFixed(1) + 'px'); }     // 줄어드는 동안에는 지시선이 옅어지기만 합니다
+    volt.style.setProperty('--a', clamp(1 - q * 5).toFixed(2));
   }
   const loops = [...document.querySelectorAll('.loop')].map(c => ({n: c.dataset.loop, g: c.getContext('2d'), i: -1}));
   function alive(dt, see) {
     const rest = A.at === 2 && !A.tween && A.T >= A.stops[2] - .001 && !still, half = has('dig', 0) && store[kind].dig.filter(Boolean).length > 39;
-    if (rest && half) { digging.a = 1; if (see) digging.t += dt; const i = Math.floor(digging.t / LOOP.dig * COUNT.dig) % COUNT.dig; if (i !== digging.i) { digging.i = i; dirtyA = true; ahead('dig', i, 1); } }
+    if (rest && half) { digging.a = 1; if (see) digging.t += dt; const i = digging.t / LOOP.dig * COUNT.dig % COUNT.dig, n = Math.floor(i); if (n !== Math.floor(digging.i)) ahead('dig', n, 1); if (!light || n !== Math.floor(digging.i)) dirtyA = true; digging.i = light ? n : i; }
     else if (digging.a > 0) { digging.a = still ? 0 : Math.max(0, digging.a - dt / .3); dirtyA = true; if (!digging.a) { digging.t = 0; digging.i = -1; } }     // 떠날 때는 원래 자세로 부드럽게 돌아갑니다
-    if (!still && see && P > .4) { beat += dt; for (const l of loops) { const i = Math.floor(beat / LOOP[l.n] * COUNT[l.n]) % COUNT[l.n], im = i !== l.i && frame(l.n, i); if (i !== l.i) ahead(l.n, i, 1); if (im) { l.i = i; l.g.drawImage(im, 0, 0, 792, 528); } } }
+    if (A.at > 0) for (const l of loops) if (!l.warm) { const im = frame(l.n, 0); if (im) { l.warm = true; l.g.drawImage(im, 0, 0, 792, 528); } }     // 카드가 나타나기 전에 첫 그림을 그려 둡니다
+    if (A.at > 1) { ghost('duct'); ghost('wire'); }
+    if (!still && see && P > .4) { beat += dt; for (const l of loops) { const x = beat / LOOP[l.n] * COUNT[l.n] % COUNT[l.n], i = Math.floor(x); if (i !== l.i) ahead(l.n, i, 1); else if (light) continue; const im = between(l.n, light ? i : x); if (im) { l.i = i; g = l.g; im.lay(0, 0, 792, 528); } } }
   }
   let poised = 0, beat = 0, open = false, auto = null, looked = 0, pace = 0;     // 카드: 펼쳐졌는지, 스스로 움직이는 중인지, 굴착 현장을 본 시간, 지금 속도
+  // 모서리가 둥근 창으로 줄어드는 그리기는 처음 한 번 준비 시간이 걸립니다. 첫 화면에서 미리 한 번 그리고 바로 덮어, 카드로 줄어들 때 멈칫하지 않게 합니다
+  let ready = false;
+  function rehearse(im) { ready = true; for (const q of [.02, .3, .8]) { g.save(); g.beginPath(); g.roundRect(slotRect.x * q, slotRect.y * q, mix(W, slotRect.w, q), mix(H, slotRect.h, q), corner(slotRect.r, q)); g.clip(); g.globalAlpha = q; cover(im, slotRect.x * q, slotRect.y * q, mix(W, slotRect.w, q), mix(H, slotRect.h, q)); g.restore(); } }
   function paintA(now) {
-    g = gA; g.setTransform(dpr, 0, 0, dpr, 0, 0); const u = A.T / A.stops[1], im = frame('street', streetAt(A.T)), i = clamp(u / .56) * (COUNT.watch - 1), face = u < .62 && frame('watch', i); if (u < .62 ? !face : !im) return; g.clearRect(0, 0, W, H); let at0 = null, q0 = 0;
+    g = gA; g.setTransform(dpr, 0, 0, dpr, 0, 0); const u = A.T / A.stops[1], im = between('street', streetAt(A.T)), i = clamp(u / .56) * (COUNT.watch - 1), face = u < .62 && between('watch', i); if (u < .62 ? !face : !im) return; if (!ready) rehearse(face || im); g.clearRect(0, 0, W, H); let at0 = null, q0 = 0;
     if (u < .62) {
       const at = cover(face); if (A.tween) ahead('watch', i, A.tween.b > A.tween.a ? 1 : -1);
       const d = hand(i, at), far = Math.hypot(Math.max(d.c[0], W - d.c[0]), Math.max(d.c[1], H - d.c[1])), r = ramp(u, .22, .52) * d.r * .93 + ramp(u, .44, .62) * far;
@@ -168,25 +205,29 @@
       g.save(); g.beginPath(); g.roundRect(x, y0, w, h, corner(s.r, q)); g.clip(); dig(at0 = cover(im, x, y0, w, h, mix(.5, kind === 'mo' ? .605 : .5, q))); g.restore(); q0 = q;
     } else dig(at0 = cover(im));
     sign(at0, q0);
-    [[.34, .46], [.44, .68], [.62, .9]].forEach(([a, b], n) => cards[n].style.setProperty('--p', ramp(P, a, b).toFixed(3)));
+    [[.34, .46], [.44, .68], [.62, .9]].forEach(([a, b], n) => { const v = ramp(P, a, b).toFixed(3); if (cards[n].at !== v) cards[n].style.setProperty('--p', cards[n].at = v); });
   }
   // 설치: 고정된 노지 그림 위에 움직이는 부분만 덧그립니다
   const PLANT = window.ECOBIT_PLANT || {};
   const SIDE = {pc: .7, mo: .5};                         // 설치 장면에서 그림을 자르는 위치. 도심으로 바뀌는 동안 가운데로 옮겨 숲 장면과 맞춥니다
   function paintB() {
-    const T = B.T, [n, i] = reel(T); seen = n + pick(n, i); g = gB; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const T = B.T, [n, i] = reel(T); g = gB; g.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (n === 'plant') return paintField(T);
-    const im = frame(n, i), k = n === 'city' ? 1 : ramp(T, B.stops[1], B.stops[2]); if (!im) return; g.clearRect(0, 0, W, H); const s = Math.max(W / im.width, H / im.height), dw = im.width * s, dh = im.height * s;
-    g.drawImage(im, (W - dw) * mix(SIDE[kind], .5, k), (H - dh) * mix(.72, .5, k), dw, dh);
+    const im = between(n, i), k = n === 'city' ? 1 : ramp(T, B.stops[1], B.stops[2]); if (!im) return; const s = Math.max(W / im.width, H / im.height), dw = im.width * s, dh = im.height * s, at = [(W - dw) * mix(SIDE[kind], .5, k), (H - dh) * mix(.72, .5, k), dw, dh];
+    // 장면이 이어지는 곳: 앞 그림과 뒤 그림이 조금 달라도 튀지 않게 겹쳐 넘깁니다
+    const into = n === 'morph' ? ramp(T, B.stops[1], B.stops[1] + .45) : 1, last = n === 'morph' ? ramp(i, 135, COUNT.morph - 1) : 0, soft = into < 1 && paintField(B.stops[1]); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (soft) g.globalAlpha = into; else g.clearRect(0, 0, W, H); im.lay(...at); g.globalAlpha = 1;
+    const city = last > 0 && between('city', 0); if (city) { g.globalAlpha = last; city.lay(...at); g.globalAlpha = 1; }
   }
   function paintField(T) {
-    const at0 = PLANT[kind], land = frame('land', 0); if (!land || !at0) return; g.clearRect(0, 0, W, H);
+    const at0 = PLANT[kind], land = frame('land', 0); if (!land || !at0) return false; g.clearRect(0, 0, W, H);
     const s = Math.max(W / land.width, H / land.height), dw = land.width * s, dh = land.height * s, dx = (W - dw) * SIDE[kind], dy = (H - dh) * .72;
     const Q = (x, y, z) => { const q = at0.M.map(r => r[0] * x + r[1] * y + r[2] * z + r[3]); return [dx + (q[0] / q[2] + 1) / 2 * dw, dy + (1 - q[1] / q[2]) / 2 * dh]; };
     const foot = Q(0, 0, 0), zoom = 1 + .045 * ramp(T, 0, B.stops[1]); g.translate(foot[0], foot[1]); g.scale(zoom, zoom); g.translate(-foot[0], -foot[1]);
-    g.drawImage(land, dx, dy, dw, dh); if (T > SET[0]) { const im = frame('plant', plantAt(T)), b = at0.box; if (im) g.drawImage(im, dx + b[0] * dw, dy + b[1] * dh, b[2] * dw, b[3] * dh); }
+    g.drawImage(land, dx, dy, dw, dh); if (T > SET[0]) { const im = between('plant', plantAt(T)), b = at0.box; if (im) im.lay(dx + b[0] * dw, dy + b[1] * dh, b[2] * dw, b[3] * dh); }
     // 필요 없어진 전봇대와 지하 공동구: 반투명하게 나타났다가 뒷문장과 함께 옅어집니다
-    for (const [n, a, top] of [['duct', .3, .86], ['wire', .6, .66]]) { const im = ghost(n), k = ramp(T, a, a + .9) * (1 - ramp(T, 2.7, 4.1)) * top; if (k > 0 && im.ok) { g.globalAlpha = k; g.drawImage(im, dx, dy, dw, dh); g.globalAlpha = 1; } }
+    for (const [n, a, top] of [['duct', .3, .86], ['wire', .6, .66]]) { const im = ghost(n), k = ramp(T, a, a + .9) * (1 - ramp(T, 2.7, 4.1)) * top; if (k > 0 && im.ok) { g.globalAlpha = k; g.drawImage(im.pic, dx, dy, dw, dh); g.globalAlpha = 1; } }
+    return true;
   }
   function words() {
     const a = A.stops, b = B.stops, on = still ? [A.at === 0, A.at === 1, A.at === 2, B.at < 2, B.at === 2, B.at === 3]
@@ -213,9 +254,9 @@
     const fast = p => p.tween ? Math.abs(p.speed) * rate : 0, lim = v => brisk.includes(v) ? 2.1 : 2.4;
     brisk = (fast(A) > lim('street') ? 'street ' : '') + (fast(B) > lim('city') ? 'plant morph city' : '');
     if (now - poised > 250 && !still) { poised = now; if (!A.tween && y < FIELD) poise(t => ['street', streetAt(t)], A.T, A.stops[2]); if (!B.tween && y > FIELD - 1) poise(reel, B.T, B.stops[3]); }
-    if (A.at === 2 || P < .01) { const shown = pick('street', streetAt(A.T)); if (A.step(dt * rate, needA)) { if (A.T < A.stops[1] * .64 || !A.tween || pick('street', streetAt(A.T)) !== shown) dirtyA = true; if (A.tween) ahead('street', streetAt(A.T), A.tween.b > A.tween.a ? 1 : -1); } }   // 되돌아갈 때는 카드가 먼저 펼쳐집니다
+    if (A.at === 2 || P < .01) { if (A.step(dt * rate, needA)) { dirtyA = true; if (A.tween) ahead('street', streetAt(A.T), A.tween.b > A.tween.a ? 1 : -1); } }   // 되돌아갈 때는 카드가 먼저 펼쳐집니다
     want = B.tween && y > FIELD - 1 ? [...reel(B.T), Math.sign(B.tween.b - B.tween.a)] : A.tween ? ['street', streetAt(A.T), Math.sign(A.tween.b - A.tween.a)] : null;
-    if (B.step(dt * rate, needBB)) { const [n, i] = reel(B.T); if (n === 'plant' || n + pick(n, i) !== seen) dirtyB = true; if (B.tween) { const way = B.tween.b > B.tween.a ? 1 : -1, next = way > 0 ? {plant: 'morph', morph: 'city'}[n] : {city: 'morph', morph: 'plant'}[n]; ahead(n, i, way); if (next && COUNT[n] && (way > 0 ? COUNT[n] - i : i) < 12) ahead(next, way > 0 ? -1 : COUNT[next], way); } rested = 0; }
+    if (B.step(dt * rate, needBB)) { const [n, i] = reel(B.T); dirtyB = true; if (B.tween) { const way = B.tween.b > B.tween.a ? 1 : -1, next = way > 0 ? {plant: 'morph', morph: 'city'}[n] : {city: 'morph', morph: 'plant'}[n]; ahead(n, i, way); if (next && COUNT[n] && (way > 0 ? COUNT[n] - i : i) < 26) ahead(next, way > 0 ? -1 : COUNT[next], way); } rested = 0; }
     else { rested += dt; if (B.at < aim && (!B.at || rested > REST)) { rested = 0; B.go(B.at + 1, hurry); hurry = false; } }     // 급하게 넘겨도 한 단계씩 차례로 보여 줍니다
     $('.load').hidden = !(Math.max(A.tween ? A.waited : 0, B.tween ? B.waited : 0) > .6);
     const seeA = y < FIELD - .01 && y > -1, seeB = y > FIELD - 1.02;
@@ -285,6 +326,7 @@
   $('.motion').onclick = () => mode(!still); calm.addEventListener('change', () => mode(calm.matches));
   addEventListener('scroll', () => { moved = performance.now(); read(); }, {passive: true}); addEventListener('resize', size);
   document.querySelectorAll('.card img').forEach(im => im.decode().catch(() => {}));
+  copies.forEach(c => c.toggleAttribute('inert', true));
   size(); mode(still); requestAnimationFrame(step);
   window.__v2 = {get light() { return light; }, get T() { return A.T; }, get P() { return P; }, get U() { return Math.max(0, B.T - 9.4); }, get F() { return Math.min(5.4, B.T); }, get M() { return Math.min(4, Math.max(0, B.T - 5.4)); }, get at() { return B.at; }, get y() { return y; }, get state() { return spot; }, get busy() { return !!(A.tween || B.tween || B.at < aim || auto || glide || queued); }, HOLD, get held() { return Object.fromEntries(Object.entries(reels[kind] || {}).map(([n, r]) => [n, r.map.size])); }, get workers() { return hands.length; }, MARK, jump, loaded: () => Object.values(store[kind]).reduce((n, a) => n + a.filter(Boolean).length, 0)};
 })();
