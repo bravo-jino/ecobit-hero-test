@@ -74,7 +74,7 @@
   }
   function pump(k) {
     while (busy[k] < 24 && wait[k].length) {
-      const [n, i] = wait[k].shift(), end = () => { busy[k]--; pump(k); }, url = `${'city land plant morph street dig'.includes(n) ? 'real/' : ''}frames/${isLoop(n) && n !== 'dig' ? n : n + '_' + k}/${String(i).padStart(3, '0')}.webp${n === 'watch' ? '?v=4' : 'city land plant morph street dig'.includes(n) ? '?v=7' : ''}`; busy[k]++;     // 바늘이 그려진 예전 시계 그림이 섞이지 않게 합니다
+      const [n, i] = wait[k].shift(), end = () => { busy[k]--; pump(k); }, url = `${'city land plant morph street dig rural wire'.includes(n) ? 'real/' : ''}frames/${isLoop(n) && n !== 'dig' ? n : n + '_' + k}/${String(i).padStart(3, '0')}.webp${n === 'watch' ? '?v=4' : 'city land plant morph street dig rural wire'.includes(n) ? '?v=8' : ''}`; busy[k]++;     // 바늘이 그려진 예전 시계 그림이 섞이지 않게 합니다
       const got = im => { store[k][n][i] = im; if (n === 'city' || n === 'land' || n === 'plant' || n === 'morph') dirtyB = true; else if (n === 'watch' || n === 'street') dirtyA = true; end(); }, tag = () => { const im = new Image(); im.onload = () => got(im); im.onerror = end; im.src = url; };
       if (plain) tag(); else fetched(url).then(got, tag);
     }
