@@ -5,7 +5,7 @@
   const tale = $('.tale .stage'), brand = $('.brand .stage'), filmA = $('.tale .film'), filmB = $('.brand .film'), gA = filmA.getContext('2d'), gB = filmB.getContext('2d');
   const copies = [...document.querySelectorAll('.copy')], cards = [...document.querySelectorAll('.card')], slot = $('.first .pic');
   const NAMES = ['기다림', '도착', '문제', '설치', 'ECOBIT', '도심의 숲'];
-  const COUNT = {watch: 24, street: 219, city: 150, dig: 80, rural: 96, wire: 96, land: 1, plant: 60, morph: 72}, HALT = 74;
+  const COUNT = {watch: 24, street: 110, city: 150, dig: 80, rural: 96, wire: 96, land: 1, plant: 60, morph: 72}, HALT = 37;
   // 제자리에서 계속 반복되는 움직임: 한 바퀴의 길이(초). 굴착기는 움직이는 부분만 따로 그림으로 받아 굴착 현장 위에 덧그립니다
   const LOOP = {dig: 5.6, rural: 4.8, wire: 4.8}, DIG = window.ECOBIT_DIG || {};
   // 스크롤 위치는 모두 화면 높이의 배수입니다
@@ -74,7 +74,7 @@
   }
   function pump(k) {
     while (busy[k] < 24 && wait[k].length) {
-      const [n, i] = wait[k].shift(), end = () => { busy[k]--; pump(k); }, url = `${'city land plant morph'.includes(n) ? 'real/' : ''}frames/${isLoop(n) && n !== 'dig' ? n : n + '_' + k}/${String(i).padStart(3, '0')}.webp${n === 'watch' ? '?v=4' : 'city land plant morph'.includes(n) ? '?v=6' : ''}`; busy[k]++;     // 바늘이 그려진 예전 시계 그림이 섞이지 않게 합니다
+      const [n, i] = wait[k].shift(), end = () => { busy[k]--; pump(k); }, url = `${'city land plant morph street dig'.includes(n) ? 'real/' : ''}frames/${isLoop(n) && n !== 'dig' ? n : n + '_' + k}/${String(i).padStart(3, '0')}.webp${n === 'watch' ? '?v=4' : 'city land plant morph street dig'.includes(n) ? '?v=7' : ''}`; busy[k]++;     // 바늘이 그려진 예전 시계 그림이 섞이지 않게 합니다
       const got = im => { store[k][n][i] = im; if (n === 'city' || n === 'land' || n === 'plant' || n === 'morph') dirtyB = true; else if (n === 'watch' || n === 'street') dirtyA = true; end(); }, tag = () => { const im = new Image(); im.onload = () => got(im); im.onerror = end; im.src = url; };
       if (plain) tag(); else fetched(url).then(got, tag);
     }
@@ -116,6 +116,14 @@
   }
   const digging = {t: 0, a: 0, i: -1};                    // 굴착기: 흐른 시간, 겹쳐 그리는 세기, 지금 그림 번호
   function dig(at) { const im = digging.a > 0 && at && frame('dig', digging.i), b = DIG[kind]; if (!im || !b) return; g.globalAlpha = digging.a; g.drawImage(im, at.dx + b[0] * at.dw, at.dy + b[1] * at.dh, b[2] * at.dw, b[3] * at.dh); g.globalAlpha = 1; }
+  // 굴착하는 까닭: 구덩이 위에 '전력망 연결공사'를 띄우고, 화면이 카드로 줄어들면 그림의 왼쪽 위로 옮깁니다. 자리는 그림에 대한 비율입니다(이름표 아래쪽, 지시선 끝)
+  const volt = $('.volt'), VOLT = {pc: [.150, .39, .485], mo: [.205, .475, .60]};
+  function sign(at, q) {
+    const on = !!at && streetAt(A.T) > COUNT.street * .84; volt.classList.toggle('on', on); if (!on) return;
+    const [u, v, e] = VOLT[kind], w = volt.offsetWidth, h = volt.offsetHeight, s = slotRect, x = at.dx + u * at.dw, y = at.dy + v * at.dh, k = mix(1, clamp(s.w * .37 / w, .8, 1), q), l = clamp(x - w / 2, 16, W - w - 16);
+    volt.style.transform = `translate(${mix(l, s.x + 10, q).toFixed(1)}px,${mix(y - h, s.y + 10, q).toFixed(1)}px) scale(${k.toFixed(3)})`;
+    volt.style.setProperty('--x', clamp(x - l, 18, w - 18).toFixed(1) + 'px'); volt.style.setProperty('--l', ((e - v) * at.dh).toFixed(1) + 'px'); volt.style.setProperty('--a', clamp(1 - q * 5).toFixed(2));
+  }
   const loops = [...document.querySelectorAll('.loop')].map(c => ({n: c.dataset.loop, g: c.getContext('2d'), i: -1}));
   function alive(dt, see) {
     const rest = A.at === 2 && !A.tween && A.T >= A.stops[2] - .001 && !still, half = has('dig', 0) && store[kind].dig.filter(Boolean).length > 39;
@@ -125,15 +133,16 @@
   }
   let beat = 0, open = false, auto = null, looked = 0, pace = 0;     // 카드: 펼쳐졌는지, 스스로 움직이는 중인지, 굴착 현장을 본 시간, 지금 속도
   function paintA(now) {
-    g = gA; g.setTransform(dpr, 0, 0, dpr, 0, 0); const u = A.T / A.stops[1], im = frame('street', streetAt(A.T)), i = clamp(u / .56) * (COUNT.watch - 1), face = u < .62 && frame('watch', i); if (u < .62 ? !face : !im) return; g.clearRect(0, 0, W, H);
+    g = gA; g.setTransform(dpr, 0, 0, dpr, 0, 0); const u = A.T / A.stops[1], im = frame('street', streetAt(A.T)), i = clamp(u / .56) * (COUNT.watch - 1), face = u < .62 && frame('watch', i); if (u < .62 ? !face : !im) return; g.clearRect(0, 0, W, H); let at0 = null, q0 = 0;
     if (u < .62) {
       const at = cover(face); if (A.tween) ahead('watch', i, A.tween.b > A.tween.a ? 1 : -1);
       const d = hand(i, at), far = Math.hypot(Math.max(d.c[0], W - d.c[0]), Math.max(d.c[1], H - d.c[1])), r = ramp(u, .22, .52) * d.r * .93 + ramp(u, .44, .62) * far;
       if (r > .5) { g.save(); g.beginPath(); g.arc(d.c[0], d.c[1], r, 0, 7); g.clip(); cover(im); g.restore(); }   // 시계판 안에서 정류장이 열립니다
     } else if (P > .0005) {                              // 굴착 현장이 첫 카드로 줄어듭니다
       const q = ramp(P, 0, .42), s = slotRect, x = s.x * q, y0 = s.y * q, w = mix(W, s.w, q), h = mix(H, s.h, q);
-      g.save(); g.beginPath(); g.roundRect(x, y0, w, h, corner(s.r, q)); g.clip(); dig(cover(im, x, y0, w, h, mix(.5, kind === 'mo' ? .605 : .5, q))); g.restore();
-    } else dig(cover(im));
+      g.save(); g.beginPath(); g.roundRect(x, y0, w, h, corner(s.r, q)); g.clip(); dig(at0 = cover(im, x, y0, w, h, mix(.5, kind === 'mo' ? .605 : .5, q))); g.restore(); q0 = q;
+    } else dig(at0 = cover(im));
+    sign(at0, q0);
     [[.34, .46], [.44, .68], [.62, .9]].forEach(([a, b], n) => cards[n].style.setProperty('--p', ramp(P, a, b).toFixed(3)));
   }
   // 설치: 고정된 노지 그림 위에 움직이는 부분만 덧그리고, 필요 없는 전선과 굴착 자리는 점선으로 그립니다
