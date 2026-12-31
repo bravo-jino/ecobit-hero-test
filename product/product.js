@@ -152,11 +152,16 @@
   function turn(d, fast) { const k = goal + d; if (k < 0 || k > LAST) return; if (tween && !fast) { next = d; return; } go(k); seat(k); set = true; }
   function pick(k) { go(k, true); seat(k); set = true; }
   addEventListener('scroll', read, {passive: true}); more.onclick = () => turn(1);
-  let drag = null, side0 = 0;
+  let drag = null, side0 = 0; const PAIR = 3;              // PAIR: 낮과 밤을 비교하는 특징
   const inside = () => { const r = far(); return r > -.05 && r < LAST + .05; };
-  stage.addEventListener('touchstart', e => { drag = e.touches.length === 1 && !calm.matches && inside() && !e.target.closest('.grip') ? {x: e.touches[0].clientX, y: e.touches[0].clientY, way: ''} : null; }, {passive: true});
+  stage.addEventListener('touchstart', e => { drag = e.touches.length === 1 && (!calm.matches || goal === PAIR) && inside() && !e.target.closest('.grip') ? {x: e.touches[0].clientX, y: e.touches[0].clientY, way: '', edge: goal === PAIR ? split ?? rest() : null} : null; }, {passive: true});
   stage.addEventListener('touchmove', e => {             // 어느 쪽으로 밀어도 한 번에 한 특징씩. 처음과 끝에서는 평소처럼 스크롤됩니다
     if (!drag || drag.way === 'free') return; const dx = drag.x - e.touches[0].clientX, dy = drag.y - e.touches[0].clientY; if (e.touches.length > 1) { drag.way = 'free'; peek = 0; return; }
+    if (drag.edge !== null) {                            // 낮과 밤에서는 옆으로 밀면 어디를 잡았든 경계만 움직이고, 위아래로 밀어야 다음으로 넘어갑니다. 방향은 처음에 한 번만 정합니다
+      if (!drag.way) { if (!calm.matches && Math.hypot(dx, dy) < 8) { if (e.cancelable) e.preventDefault(); return; } drag.way = Math.abs(dx) > Math.abs(dy) * .8 ? 'edge' : calm.matches ? 'free' : 'step'; if (drag.way === 'free') return; }
+      if (e.cancelable) e.preventDefault(); if (drag.way === 'edge') { turnTo(drag.edge - dx / W); return; } if (drag.way !== 'step') return;
+      if (!tween) peek = clamp(dy / W * .3, -.09, .09); if (Math.abs(dy) > 44) { drag.way = 'done'; peek = 0; turn(Math.sign(dy)); } return;
+    }
     const flat = Math.abs(dx) > Math.abs(dy), d = flat ? dx : dy, s = Math.sign(d); if (!drag.way) { if (!s) return; const k = goal + s; drag.way = flat || (k >= 0 && k <= LAST) ? 'step' : 'free'; if (drag.way === 'free') return; }
     if (e.cancelable) e.preventDefault(); if (drag.way !== 'step') return; const k = goal + s; if (k < 0 || k > LAST) return;
     if (!tween) peek = clamp(d / W * .3, -.09, .09); if (Math.abs(d) > 44) { drag.way = 'done'; peek = 0; turn(s); }

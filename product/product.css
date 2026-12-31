@@ -93,6 +93,7 @@ p{font-size:clamp(17px,1.35vw,22px);letter-spacing:-.02em}
 @media (max-aspect-ratio:9/10) and (min-width:600px){[data-at="1"] .more{left:auto;right:var(--edge)}}
 .more svg{color:var(--blue);transition:transform .25s var(--out)}
 .more[data-way=left] svg{transform:rotate(-90deg)}
+@media (pointer:coarse){[data-at="3"] .more svg{transform:none}}      /* 옆으로 밀면 낮·밤 경계가 움직이므로, 다음은 위로 밀기 */
 
 /* 전자종이 속 */
 .paper{position:absolute;left:0;top:0;width:100%;z-index:2;visibility:hidden;transform-origin:0 0;will-change:transform,opacity;background:#e0e2e2;color:#2b3037}
