@@ -97,6 +97,7 @@
   const wideShift = k => tall.matches ? 0 : panels[k].firstElementChild.offsetHeight / 2;
 
   // ── 넘어가기 ── p: 지금 위치(0 첫 화면 … 9 라인업), goal: 가야 할 특징
+  const PAIR = 3; let landed = 0;                         // PAIR: 낮과 밤을 비교하는 특징, landed: 마지막으로 도착한 때
   let p = 0, goal = 0, tween = null, speed = 0, waited = 0, peek = 0, shown = -1, last = 0, live = true, next = 0;
   function go(k, fast) {
     k = clamp(k, 0, LAST); if (k === goal && !tween && Math.abs(p - k) < .001) return; goal = k; next = 0; stock(k); mark(); if (k === 5 && !calm.matches && Math.abs(p - 5) > .1) lit(1);
@@ -108,7 +109,7 @@
     const a = p, b = k, n = Math.abs(b - a); let t = 0; for (let i = 0; i < LAST; i++) t += TIME[i] * Math.max(0, Math.min(Math.max(a, b), i + 1) - Math.max(Math.min(a, b), i)); if (n > 1.05) t *= .6; else if (b < a) t *= .85; t = Math.max(.55, t);
     tween = {a, b, v: speed * (b - a) > 0 ? clamp(speed * t, -n * 2.5, n * 2.5) : 0, t, at: 0};
   }
-  function arrive() { tween = null; speed = 0; waited = 0; if (goal === 5) count(); if (goal > 5 && goal < LAST) aim(goal); mark(); if (next) { const d = next; next = 0; setTimeout(() => turn(d), 220); } }
+  function arrive() { landed = performance.now(); tween = null; speed = 0; waited = 0; if (goal === 5) count(); if (goal > 5 && goal < LAST) aim(goal); mark(); if (next) { const d = next; next = 0; setTimeout(() => turn(d), 220); } }
   function move(dt) {
     if (opening && intro < CUT[0]) { const t = clamp((began += dt) / 3.2); intro = CUT[0] * (t < .5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2); dirty = true; }
     if (!tween) { const to = goal + peek; if (Math.abs(to - p) > .0005) { p += (to - p) * (1 - Math.exp(-dt * 12)); if (Math.abs(to - p) < .0006) p = to; dirty = true; } return; }
@@ -149,24 +150,26 @@
     if (r > goal + f && goal < LAST) { way = 1; set = false; go(clamp(Math.floor(r - f) + 1, goal + 1, LAST)); } else if (r < goal - b && goal > 0) { way = -1; set = false; go(clamp(Math.ceil(r + b) - 1, 0, goal - 1)); }
     if (!drag) peek = set && !calm.matches && !tween ? clamp((r - goal) / GO, goal ? -1 : 0, goal < LAST ? 1 : 0) * .07 : 0;
   }
-  function turn(d, fast) { const k = goal + d; if (k < 0 || k > LAST) return; if (tween && !fast) { next = d; return; } go(k); seat(k); set = true; }
+  function turn(d, fast) { const k = goal + d; if (k < 0 || k > LAST) return; if (tween && !fast) { if (goal !== PAIR || d !== Math.sign(tween.b - tween.a)) next = d; return; } go(k); seat(k); set = true; }
   function pick(k) { go(k, true); seat(k); set = true; }
   addEventListener('scroll', read, {passive: true}); more.onclick = () => turn(1);
-  let drag = null, side0 = 0; const PAIR = 3;              // PAIR: 낮과 밤을 비교하는 특징
+  let drag = null, side0 = 0;
   const inside = () => { const r = far(); return r > -.05 && r < LAST + .05; };
   stage.addEventListener('touchstart', e => { drag = e.touches.length === 1 && (!calm.matches || goal === PAIR) && inside() && !e.target.closest('.grip') ? {x: e.touches[0].clientX, y: e.touches[0].clientY, way: '', edge: goal === PAIR ? split ?? rest() : null} : null; }, {passive: true});
   stage.addEventListener('touchmove', e => {             // 어느 쪽으로 밀어도 한 번에 한 특징씩. 처음과 끝에서는 평소처럼 스크롤됩니다
     if (!drag || drag.way === 'free') return; const dx = drag.x - e.touches[0].clientX, dy = drag.y - e.touches[0].clientY; if (e.touches.length > 1) { drag.way = 'free'; peek = 0; return; }
-    if (drag.edge !== null) {                            // 낮과 밤에서는 옆으로 밀면 어디를 잡았든 경계만 움직이고, 위아래로 밀어야 다음으로 넘어갑니다. 방향은 처음에 한 번만 정합니다
-      if (!drag.way) { if (!calm.matches && Math.hypot(dx, dy) < 8) { if (e.cancelable) e.preventDefault(); return; } drag.way = Math.abs(dx) > Math.abs(dy) * .8 ? 'edge' : calm.matches ? 'free' : 'step'; if (drag.way === 'free') return; }
-      if (e.cancelable) e.preventDefault(); if (drag.way === 'edge') { turnTo(drag.edge - dx / W); return; } if (drag.way !== 'step') return;
-      if (!tween) peek = clamp(dy / W * .3, -.09, .09); if (Math.abs(dy) > 44) { drag.way = 'done'; peek = 0; turn(Math.sign(dy)); } return;
+    if (drag.edge !== null) {                            // 낮과 밤에서는 어디를 잡았든 조금이라도 옆으로 밀면 경계만 움직입니다. 엄지는 휘어 움직이므로, 거의 똑바로 길게 밀었을 때만 넘어갑니다
+      const side = Math.abs(dx) > Math.abs(dy) * .45; if (!drag.way && calm.matches && !side) { drag.way = 'free'; return; }
+      if (e.cancelable) e.preventDefault(); if (!drag.way && side && Math.abs(dx) > 6) { drag.way = 'edge'; drag.x -= dx; peek = 0; return; }
+      if (drag.way === 'edge') turnTo(drag.edge - dx / W); else if (!drag.way) { drag.up = side ? 0 : dy; if (Math.abs(dy) > 90) leap(); } return;
     }
     const flat = Math.abs(dx) > Math.abs(dy), d = flat ? dx : dy, s = Math.sign(d); if (!drag.way) { if (!s) return; const k = goal + s; drag.way = flat || (k >= 0 && k <= LAST) ? 'step' : 'free'; if (drag.way === 'free') return; }
     if (e.cancelable) e.preventDefault(); if (drag.way !== 'step') return; const k = goal + s; if (k < 0 || k > LAST) return;
     if (!tween) peek = clamp(d / W * .3, -.09, .09); if (Math.abs(d) > 44) { drag.way = 'done'; peek = 0; turn(s); }
   }, {passive: false});
-  for (const n of ['touchend', 'touchcancel']) stage.addEventListener(n, () => { drag = null; peek = 0; }, {passive: true});
+  const leap = () => { const d = Math.sign(drag.up || 0), on = tween ? Math.sign(tween.b - tween.a) : 1; drag.way = 'done'; if (d && !(d === on && performance.now() - landed < 600)) turn(d); };   // 막 도착했을 때 이어진 밀기는 넘기지 않습니다
+  for (const n of ['touchend', 'touchcancel']) stage.addEventListener(n, () => { if (n === 'touchend' && drag && !drag.way && Math.abs(drag.up || 0) > 44) leap(); drag = null; peek = 0; }, {passive: true});
+  grip.addEventListener('touchmove', e => { if (e.cancelable) e.preventDefault(); }, {passive: false});
   let pushed = 0, quiet = 0;                             // 트랙패드로 옆으로 밀 때: 한 번 미는 동작에 한 특징
   stage.addEventListener('wheel', e => { if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault(); const now = performance.now(); if (now - quiet > 160) pushed = 0; quiet = now; if (pushed === Infinity) return; pushed += e.deltaX; if (Math.abs(pushed) > 60) { turn(Math.sign(pushed)); pushed = Infinity; } }, {passive: false});
   addEventListener('keydown', e => { if (!inside() || e.target.closest('.grip,input,textarea') || e.altKey || e.ctrlKey || e.metaKey) return; if (e.key === ' ' && e.target.closest('a,button,summary')) return; const d = {ArrowRight: 1, ArrowDown: 1, PageDown: 1, ' ': e.shiftKey ? -1 : 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1}[e.key]; if (d && goal + d >= 0 && goal + d <= LAST) { e.preventDefault(); turn(d); } });
@@ -175,7 +178,8 @@
 
   // ── 낮과 밤 손잡이 ──
   const hinge = () => { const b = split ?? rest(); grip.style.left = b * 100 + '%'; const v = Math.round(b * 100); grip.setAttribute('aria-valuenow', v); grip.setAttribute('aria-valuetext', `한낮 ${v}%, 한밤 ${100 - v}%`); }, turnTo = v => { split = clamp(v, .04, .96); hinge(); dirty = true; };
-  grip.addEventListener('pointerdown', e => { grip.setPointerCapture(e.pointerId); side0 = e.clientX - grip.getBoundingClientRect().left - grip.offsetWidth / 2; e.preventDefault(); grip.focus({preventScroll: true}); });
+  grip.addEventListener('pointerdown', e => { grip.setPointerCapture(e.pointerId); side0 = e.clientX - grip.getBoundingClientRect().left - grip.offsetWidth / 2; e.preventDefault(); grip.classList.add('held'); if (e.pointerType !== 'touch') grip.focus({preventScroll: true}); });
+  for (const n of ['keydown', 'blur']) grip.addEventListener(n, () => grip.classList.remove('held'));   // 테두리는 키보드로 옮길 때만 보입니다
   grip.addEventListener('pointermove', e => { if (grip.hasPointerCapture(e.pointerId)) turnTo((e.clientX - side0) / W); });
   grip.addEventListener('keydown', e => { const d = {ArrowRight: .03, ArrowUp: .03, ArrowLeft: -.03, ArrowDown: -.03}[e.key]; if (d) { e.preventDefault(); turnTo((split ?? rest()) + d); } });
 

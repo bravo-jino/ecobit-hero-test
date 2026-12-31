@@ -39,6 +39,7 @@ p{font-size:clamp(17px,1.35vw,22px);letter-spacing:-.02em}
 /* 낮과 밤 손잡이 */
 .grip{position:absolute;top:0;bottom:var(--rail);z-index:4;width:52px;transform:translateX(-50%);cursor:ew-resize;touch-action:none;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
 .grip.on{opacity:1;visibility:visible}
+.grip:focus-visible{outline:0}.grip:focus-visible:not(.held) svg{outline:3px solid #6fa4ff;outline-offset:3px}
 .grip::before{content:"";position:absolute;left:25px;top:0;bottom:0;width:2px;background:#fff}
 .grip svg{position:absolute;left:0;bottom:12px;width:52px;height:52px;padding:14px;border-radius:50%;background:#fff;color:var(--ink);box-shadow:0 4px 18px #071a3340}
 .grip span{position:absolute;top:clamp(16px,3vh,32px);font-size:clamp(17px,1.4vw,22px);font-weight:700;letter-spacing:-.02em;line-height:34px;padding:0 13px;border-radius:99px;background:#071a3380;white-space:nowrap;color:#fff}
