@@ -27,7 +27,7 @@
         this.at = s; const a = this.T, b = stops[s], way = Math.abs(b - a); if (way < .001) { this.tween = null; this.speed = 0; return; }
         if (still) { this.T = b; this.tween = null; this.speed = 0; return; }
         const hops = quick || stops.some(v => v > Math.min(a, b) + .01 && v < Math.max(a, b) - .01), time = b < a ? clamp(way * (quick ? .5 : hops ? .6 : .8), .6, quick ? 4 : 6.4) : hops ? clamp(way * .5, 1, 4) : Math.max(.5, way * (this.speed > 0 ? .9 : 1));
-        const turn = this.speed * (b - a) < 0, v = this.speed * time, old = this.tween ? this.tween.b : a, most = turn ? Math.min(1.2, way * 3) : way * 3;
+        const turn = this.speed * (b - a) < 0, v = Math.abs(this.speed) > .05 ? this.speed * time : (b - a) * (b < a ? 1.3 : .5), old = this.tween ? this.tween.b : a, most = turn ? Math.min(1.2, way * 3) : way * 3;
         run++; this.tween = {a, b, v: clamp(v, -most, most), time, at: 0, lo: Math.min(a, b, turn ? old : b), hi: Math.max(a, b, turn ? old : b)};
       },
       snap(s) { this.at = s; this.T = stops[s]; this.tween = null; this.speed = 0; },
@@ -41,6 +41,7 @@
       }};
   }
   const A = player([0, 3.0, 7.4]), B = player([0, 5.4, 9.4, 16]);     // B: 빈 노지, 폴형이 다 섬, 도심이 됨, 숲이 됨
+  const brisker = p => Math.min(rate, Math.max(1, 5 / Math.max(.1, Math.abs(p.speed))));     // 아무리 빨리 넘겨도 장면이 휙 지나가지 않게, 1초에 5초 분량까지만
   const SET = [2.2, 5];                                  // 폴형이 내려오기 시작하는 때와 다 서는 때(초)
 
   // ── 프레임 ──
@@ -56,7 +57,7 @@
   const develop = b => (hands.length ? new Promise(ok => { orders.set(++ticket, ok); hands[turn++ % hands.length].postMessage({id: ticket, b}); }) : createImageBitmap(b).catch(() => null)).then(m => m || byTag(b));
   const apart = (n, a, b) => { const d = Math.abs(a - b); return isLoop(n) ? Math.min(d, COUNT[n] - d) : d; };
   const course = {};                                     // 장면마다 지금 재생되는 방향(1 앞으로, -1 되감기, 0 멈춤)
-  const cost = (n, j) => { let d = j - (center[n] ?? j); if (isLoop(n)) { d = (d + COUNT[n]) % COUNT[n]; if (d > COUNT[n] / 2) d -= COUNT[n]; } const w = isLoop(n) ? 1 : course[n] || 0; return Math.abs(d) * (d * w < 0 ? 3 : 1); };
+  const cost = (n, j) => { let d = j - (center[n] ?? j); if (isLoop(n)) { d = (d + COUNT[n]) % COUNT[n]; if (d > COUNT[n] / 2) d -= COUNT[n]; } const w = isLoop(n) ? 1 : course[n] || 0; return Math.abs(d) * (d * w < 0 ? 3 : 1) / stride(n); };
   function trim(n, r, keep) { while (r.map.size > keep) { let far = -1, w = -1; for (const j of r.map.keys()) { const v = cost(n, j); if (v > w) { w = v; far = j; } } r.map.get(far).close?.(); r.map.delete(far); } }
   const used = {}; setInterval(() => { for (const [n, r] of Object.entries(reels[kind] || {})) if (performance.now() - (used[n] || 0) > 1500) trim(n, r, 1); }, 1000);     // 쓰지 않는 장면은 지금 그림 한 장만 남깁니다
   // 멈춰 있는 동안 앞뒤 몇 장을 풀어 두어, 어느 쪽으로 넘겨도 바로 이어집니다
@@ -102,16 +103,20 @@
     }
   }
   let late = 0;                                          // 그림 푸는 속도가 못 따라온 횟수. 자꾸 밀리는 기기에서는 멈칫하는 대신 한 장 걸러 고르게 보여 줍니다
-  let brisk = '';                                        // 화면이 따라갈 수 없을 만큼 빨리 지나가는 장면은 한 장 걸러 고르게 보여 줍니다
-  const pick = (n, i) => { i = clamp(Math.round(i), 0, COUNT[n] - 1); return (light || late > 11 || brisk.includes(n)) && !isLoop(n) && n !== 'watch' && i % 2 && i < COUNT[n] - 1 ? i - 1 : i; };
+  const brisk = {street: 1, plant: 1, morph: 1, city: 1};   // 빨리 지나가는 장면은 두 장이나 네 장에 한 장만 풀고, 사이는 움직임으로 채웁니다
+  const stride = n => isLoop(n) || n === 'watch' || !brisk[n] ? 1 : Math.max(brisk[n], light || late > 11 ? 2 : 1);
+  const pick = (n, i) => { i = clamp(Math.round(i), 0, COUNT[n] - 1); return i < COUNT[n] - 1 ? i - i % stride(n) : i; };
   const has = (n, i) => { const a = store[kind][n]; i = clamp(Math.round(i), 0, COUNT[n] - 1); return !!(a[i] || a[i - 1] || a[i + 1]); };
   function frame(n, i) {
     const a = store[kind][n]; i = pick(n, i); center[n] = i; used[n] = performance.now(); ask(n, i); const r = reels[kind]?.[n]; let best = null, w = 1e9;
-    if (r) for (const [j, m] of r.map) { const v = apart(n, j, i); if (v < w) { w = v; best = m; } } if (best) { if (w > 3 && !isLoop(n) && course[n] && late < 12) late++; return best; }
+    if (r) for (const [j, m] of r.map) { const v = apart(n, j, i); if (v < w) { w = v; best = m; } } if (best) { if (w > 3 && !isLoop(n) && course[n] && brisk[n] === 1 && late < 12) late++; return best; }
     for (let d = 0; d < a.length; d++) { if (a[i - d]?.width) return a[i - d]; if (a[i + d]?.width) return a[i + d]; } }
   const near = (n, i) => { const a = store[kind][n], r = reels[kind]?.[n]; i = clamp(Math.round(i), 0, COUNT[n] - 1); if (a[i]?.width || a[i - 1]?.width) return true; center[n] = i; used[n] = performance.now(); for (let d = 0; d < 4; d++) { ask(n, i + d); ask(n, i - d); } return !!r && [...r.map.keys()].some(j => Math.abs(j - i) < 4); };
   // 곧 나올 그림을 미리 풀어 두어, 큰 그림이 이어질 때도 끊기지 않게 합니다
-  function ahead(n, i, way) { if (!isLoop(n)) course[n] = way; const skip = light || !isLoop(n) && late > 11 || !isLoop(n) && n !== 'watch' && brisk.includes(n); for (let k = 1; k < (isLoop(n) ? 6 : 11); k++) { let j = Math.round(i) + k * way; if (isLoop(n)) j = (j + COUNT[n]) % COUNT[n]; if (skip && j % 2 && j < COUNT[n] - 1) continue; const im = store[kind][n][j]; if (im && !im.width) ask(n, j); else if (im && im.run !== run) { im.run = run; im.decode().catch(() => {}); } } }
+  function ahead(n, i, way) {
+    const loop = isLoop(n), k = stride(n), N = COUNT[n]; if (!loop) course[n] = way; let j = loop || k === 1 ? Math.round(i) : (way > 0 ? Math.floor(i / k) : Math.ceil(i / k)) * k;
+    for (let q = 1; q < (loop ? 6 : 11); q++) { j += way * k; let o = loop ? (j + N) % N : j; if (!loop && o >= N - 1 && way > 0) { o = N - 1; q = 99; } const im = store[kind][n][o]; if (im && !im.width) ask(n, o); else if (im && im.run !== run) { im.run = run; im.decode().catch(() => {}); } }
+  }
   // 그림은 1초에 36장 안팎이라 60번 갱신되는 화면에서는 박자가 어긋나 끊겨 보입니다. 두 그림 사이의 순간은, 미리 계산해 둔 카메라 움직임만큼 두 그림을 옮겨 겹쳐서 채웁니다
   const FLOW = window.ECOBIT_FLOW || {}, ONE = [1, 0, 0, 0, 1, 0], FULL = {pc: [1920, 1080], mo: [1080, 1920]};
   const flow = (n, i) => { const f = FLOW[n + '_' + kind]?.[i]; return f && f.slice(0, 6).some(Boolean) ? shift(f) : ONE; }, shift = f => ONE.map((v, k) => v + f[k] / 1e5);
@@ -120,9 +125,13 @@
   const some = (m, f) => m === ONE ? m : m.map((v, k) => mix(ONE[k], v, f));
   function between(n, x) {
     const loop = isLoop(n), N = COUNT[n], im = frame(n, x), box = im && (loop ? [im.width, im.height] : n === 'plant' || n === 'land' ? [im.width, im.height] : FULL[kind]); if (!im) return null;
-    const s = !loop && n !== 'watch' && (light || late > 11 || brisk.includes(n)) ? 2 : 1, i = clamp(Math.floor(x / s) * s, 0, N - 1), j = loop ? (i + s) % N : Math.min(N - 1, i + s), f = i === j ? 0 : clamp((x - i) / (loop ? s : j - i));
-    const got = q => reels[kind]?.[n]?.map.get(q) || (store[kind][n][q]?.width ? store[kind][n][q] : null); if (f > .004) ask(n, j); if (f < .996) ask(n, i);
-    const a = got(i), b = got(j), M = i === j ? ONE : s === 2 && j - i === 2 ? both(flow(n, i + 1), flow(n, i)) : flow(n, i);
+    const s = stride(n), map = reels[kind]?.[n]?.map, got = q => map?.get(q) || (store[kind][n][q]?.width ? store[kind][n][q] : null); let i = clamp(Math.floor(x / s) * s, 0, N - 1), j = loop ? (i + s) % N : Math.min(N - 1, i + s);
+    if (x - i > .004) ask(n, j); if (loop || j - x > .004) ask(n, i);
+    if (!loop && map && !(got(i) && got(j))) {           // 아직 풀리지 않았으면 가지고 있는 그림 가운데 앞뒤로 가장 가까운 두 장을 씁니다
+      let lo = -1, hi = 1e9; for (const q of map.keys()) { if (q <= x && q > lo) lo = q; if (q >= x && q < hi) hi = q; }
+      if (got(i)) lo = i; if (got(j)) hi = j; if (lo >= 0 && x - lo < 13) i = lo; if (hi < 1e9 && hi - x < 13) j = hi; if (j < i) j = i;
+    }
+    const f = i === j ? 0 : clamp((x - i) / (loop ? s : j - i)), a = got(i), b = got(j); let M = ONE; if (loop) M = flow(n, i); else for (let q = i; q < j; q++) M = both(flow(n, q), M);
     return {width: box[0], height: box[1], lay(dx, dy, dw, dh) {
       const put = (p, m) => { if (m === ONE) return g.drawImage(p, dx, dy, dw, dh); g.save(); g.translate(dx + dw / 2, dy + dh / 2); g.transform(m[0], m[3], m[1], m[4], m[2] * dw, m[5] * dw); g.drawImage(p, -dw / 2, -dh / 2, dw, dh); g.restore(); };
       if (a && f <= .004) return put(a, ONE); if (b && f >= .996) return put(b, ONE); if (!a && !b) return put(im, ONE);
@@ -132,7 +141,7 @@
       put(a, h); g.globalAlpha = k * f; put(b, hb); g.globalAlpha = k;
       // 버스와 제품은 배경과 다르게 움직이므로, 그 자리만 오려 제 움직임대로 다시 그립니다
       const own = FLOW[n + '_' + kind]?.[i]; if (!own || own.length < 8) return;
-      let m = shift(own[6]); if (s === 2 && j - i === 2) { const o = FLOW[n + '_' + kind][i + 1]; if (!o || o.length < 8) return; m = both(shift(o[6]), m); }
+      let m = shift(own[6]); for (let q = i + 1; q < j; q++) { const o = FLOW[n + '_' + kind][q]; if (!o || o.length < 8) return; m = both(shift(o[6]), m); }
       const o = some(m, f), ob = both(o, back(m)), cx = dx + dw / 2, cy = dy + dh / 2; g.save(); g.beginPath();
       for (const p of own.slice(7)) for (let q = 0; q < p.length; q += 2) { const u = p[q] / 1e4, v = p[q + 1] / 1e4; g[q ? 'lineTo' : 'moveTo'](cx + (o[0] * u + o[1] * v + o[2]) * dw, cy + (o[3] * u + o[4] * v + o[5]) * dw); }
       g.clip(); put(a, o); g.globalAlpha = k * f; put(b, ob); g.restore();
@@ -230,8 +239,9 @@
     return true;
   }
   function words() {
-    const a = A.stops, b = B.stops, on = still ? [A.at === 0, A.at === 1, A.at === 2, B.at < 2, B.at === 2, B.at === 3]
-      : [A.at === 0 && A.T < .5, A.at === 1 && A.T > a[1] - .9 && A.T < a[1] + .9, A.at === 2 && P > .36, B.at > 0 && B.T > .05 && B.T < b[1] + .12, B.at > 1 && B.T > b[2] - .9 && B.T < b[2] + .9, B.at === 3 && B.T > b[3] - 1.1];
+    const a = A.stops, b = B.stops, was = i => copies[i].classList.contains('on'), on = still     // 멈추지 않고 지나가는 장면의 제목은 새로 띄우지 않습니다
+       ? [A.at === 0, A.at === 1, A.at === 2, B.at < 2, B.at === 2, B.at === 3]
+      : [A.at === 0 && A.T < .5, A.at === 1 && A.T > a[1] - .9 && A.T < a[1] + .9 && (was(1) || !A.tween || rate < 2), A.at === 2 && P > .36, B.at > 0 && B.T > .05 && B.T < b[1] + .12, B.at > 1 && B.T > b[2] - .9 && B.T < b[2] + .9 && (was(4) || B.at === 2), B.at === 3 && B.T > b[3] - 1.1];
     copies.forEach((c, i) => { if (c.classList.contains('on') !== on[i]) { c.classList.toggle('on', on[i]); c.toggleAttribute('inert', !on[i]); [tale, tale, tale, brand, brand, brand][i].classList.toggle('v' + '012f34'[i], on[i]); } });
     copies[3].classList.toggle('told', still || B.T > 3);     // 굴착 자리가 지워질 때 뒷문장이 나옵니다
   }
@@ -240,24 +250,24 @@
   function step(now) {
     const gap = (now - last) / 1000 || 0, dt = Math.min(.15, gap); last = now;     // 화면 갱신이 밀리면 느려지는 대신 그림을 건너뜁니다
     if (gap < .5) slow += (gap - slow) * .06; if (slow > .027) light = true; else if (slow < .019) light = false;
-    rate += ((B.at < aim || queued > 0 ? 1.8 : 1) - rate) * (1 - Math.exp(-dt * 4));     // 이미 다음으로 넘긴 방문자에게는 빠르게 보여 줍니다
+    pushed = Math.max(0, pushed - dt); hasten(dt); rate += (haste - rate) * (1 - Math.exp(-dt * 7));     // 빨리 넘기는 방문자에게는 빠르게 보여 줍니다
     flick(dt, now);
     // 카드: 버스가 다 지나간 뒤에만 움직입니다. 임계점 전에는 스크롤을 따라가고, 넘으면 끝까지 스스로 갑니다
-    const free = A.at === 2 && (still || A.T >= A.stops[2] - .001), was = open; looked = free ? looked + dt : 0;
+    const free = A.at === 2 && (still || A.T >= A.stops[2] - .001), was = open; looked = free ? looked + dt * rate : 0;
     if (!free || y < CARD[1] - .2) open = false; else if (y > CARD[1] && (still || looked > LOOK)) open = true;
     const goal = !free ? 0 : still || open ? 1 : looked > LOOK ? clamp((y - CARD[0]) / (CARD[1] - CARD[0])) * HAND : 0, from = P;
     const leave = !free && P > 0 && !still;
     if (still || (!free && !P)) auto = null; else if (open !== was || (leave && !(auto && auto.out))) { const way = goal - P, time = Math.max(.3, (open ? OPEN : CLOSE) * Math.abs(way)); auto = Math.abs(way) < .002 ? null : {a: P, v: way > 0 ? clamp(pace * time, 0, way * 3) : clamp(pace * time, way * 3, 0), time, at: 0, out: leave}; }
-    if (auto) { const u = clamp((auto.at += dt * rate) / auto.time), u2 = u * u, u3 = u2 * u; P = clamp(auto.a + auto.v * (u3 - 2 * u2 + u) + (goal - auto.a) * (3 * u2 - 2 * u3)); if (u >= 1) { P = goal; auto = null; } }
+    if (auto) { const u = clamp((auto.at += dt * Math.min(rate, 1.8)) / auto.time), u2 = u * u, u3 = u2 * u; P = clamp(auto.a + auto.v * (u3 - 2 * u2 + u) + (goal - auto.a) * (3 * u2 - 2 * u3)); if (u >= 1) { P = goal; auto = null; } }
     else if (P !== goal) { const n = still ? goal : P + clamp((goal - P) * (1 - Math.exp(-dt * 11)), -dt * 2.6, dt * 1.5); P = Math.abs(goal - n) < .0008 ? goal : n; }
     if (P !== from) dirtyA = true; pace = dt ? (P - from) / dt : 0;
-    const fast = p => p.tween ? Math.abs(p.speed) * rate : 0, lim = v => brisk.includes(v) ? 2.1 : 2.4;
-    brisk = (fast(A) > lim('street') ? 'street ' : '') + (fast(B) > lim('city') ? 'plant morph city' : '');
+    for (const n in brisk) { const p = n === 'street' ? A : B, v = p.tween ? Math.abs(p.speed) * brisker(p) : 0, was = brisk[n]; brisk[n] = v > (was > 2 ? 4.2 : 4.8) ? 4 : v > (was > 1 ? 2.1 : 2.4) ? 2 : 1; }
     if (now - poised > 250 && !still) { poised = now; if (!A.tween && y < FIELD) poise(t => ['street', streetAt(t)], A.T, A.stops[2]); if (!B.tween && y > FIELD - 1) poise(reel, B.T, B.stops[3]); }
-    if (A.at === 2 || P < .01) { if (A.step(dt * rate, needA)) { dirtyA = true; if (A.tween) ahead('street', streetAt(A.T), A.tween.b > A.tween.a ? 1 : -1); } }   // 되돌아갈 때는 카드가 먼저 펼쳐집니다
+    if (A.at === 2 || P < .01) { if (A.step(dt * brisker(A), needA)) { dirtyA = true; if (A.tween) ahead('street', streetAt(A.T), A.tween.b > A.tween.a ? 1 : -1); } }   // 되돌아갈 때는 카드가 먼저 펼쳐집니다
     want = B.tween && y > FIELD - 1 ? [...reel(B.T), Math.sign(B.tween.b - B.tween.a)] : A.tween ? ['street', streetAt(A.T), Math.sign(A.tween.b - A.tween.a)] : null;
-    if (B.step(dt * rate, needBB)) { const [n, i] = reel(B.T); dirtyB = true; if (B.tween) { const way = B.tween.b > B.tween.a ? 1 : -1, next = way > 0 ? {plant: 'morph', morph: 'city'}[n] : {city: 'morph', morph: 'plant'}[n]; ahead(n, i, way); if (next && COUNT[n] && (way > 0 ? COUNT[n] - i : i) < 26) ahead(next, way > 0 ? -1 : COUNT[next], way); } rested = 0; }
-    else { rested += dt; if (B.at < aim && (!B.at || rested > REST)) { rested = 0; B.go(B.at + 1, hurry); hurry = false; } }     // 급하게 넘겨도 한 단계씩 차례로 보여 줍니다
+    if (B.step(dt * brisker(B), needBB)) { const [n, i] = reel(B.T); dirtyB = true; if (B.tween) { const way = B.tween.b > B.tween.a ? 1 : -1, next = way > 0 ? {plant: 'morph', morph: 'city'}[n] : {city: 'morph', morph: 'plant'}[n]; ahead(n, i, way); if (next && COUNT[n] && (way > 0 ? COUNT[n] - i : i) < 26) ahead(next, way > 0 ? -1 : COUNT[next], way); } rested = 0; }
+    else { rested += dt * rate; if (B.at < aim && (!B.at || rested > REST)) { rested = 0; B.go(B.at + 1, hurry); hurry = false; } }     // 넘겨도 한 단계씩 차례로 보여 줍니다
+    if (haste > 2.2 && B.tween && B.at < aim && B.tween.b > B.tween.a) B.go(aim);     // 아주 급하게 넘기면 단계마다 서지 않고 한 번에 이어 갑니다
     $('.load').hidden = !(Math.max(A.tween ? A.waited : 0, B.tween ? B.waited : 0) > .6);
     const seeA = y < FIELD - .01 && y > -1, seeB = y > FIELD - 1.02;
     alive(dt, seeA);
@@ -271,7 +281,9 @@
   const top = () => story.getBoundingClientRect().top + scrollY;
   let aim = 0, rested = 0, rate = 1, hurry = false;                               // ECOBIT 섹션에서 가야 할 단계, 한 단계가 끝나고 쉰 시간, 재생 빠르기, 건너뛰기를 눌렀는지
   function read(quick) {
-    y = (scrollY - top()) / H; let s = A.at, b = aim;
+    const y0 = y; y = (scrollY - top()) / H;
+    if (performance.now() - wheeled < 400 && !glide) { const d = Math.sign(y - y0), was = y; y = y0; const g = d ? gate(d) : null; y = was; if (g !== null && (y - g) * d > .002 && (y0 - g) * d < .16) { pushed = .35; scrollTo({top: top() + g * H, behavior: 'instant'}); y = g; } }     // 이미 굴러가던 스크롤이 문턱을 넘으면 되돌립니다
+    let s = A.at, b = aim;
     while (s < 2 && y > POS[s] + REACH) s++; while (s > 0 && y < POS[s - 1] + .17) s--;
     while (b < 3 && y > FIELD + UP[b]) b++; while (b > 0 && y < FIELD + DOWN[b - 1]) b--;
     if (s !== A.at) { if (y > FIELD - .02) A.snap(s); else A.go(s, quick); dirtyA = true; }
@@ -282,6 +294,30 @@
     if (y > .3 && wait[kind].more) load();
     ui.classList.toggle('end', n === 5); ui.classList.toggle('off', y < -.5 || story.getBoundingClientRect().bottom < H * .6);
   }
+  // ── 섹션이 바뀌는 문턱: 장면이 끝나기 전에 휠을 굴리면 잠깐 붙잡아 두고 그만큼 빨리 재생합니다. 화면이 고정된 구간 안쪽이라 붙잡혀도 화면이 튀지 않습니다 ──
+  let haste = 1, pushed = 0, held = 0, wheeled = -1e9, way0 = 0, vy = 0, y1 = 0, calmed = 0;     // 목표 빠르기, 문턱을 미는 중인 남은 시간, 붙잡아 둔 시간, 마지막 휠, 방향, 스크롤 속도(화면/초)
+  const settled = () => A.at === 2 && !A.tween && P > .995;
+  const gate = d => {                                    // 가는 방향에 닫혀 있는 문턱의 위치
+    if (still || held > 4.5 || Math.max(A.waited, B.waited) > .6) return null;
+    if (d > 0) { if (y < FIELD - 1) return settled() && calmed > .3 ? null : FIELD - 1.1; if (y > FIELD - .1) return B.at === 3 && B.T > B.stops[3] - 1 ? null : FIELD + 1.42; }
+    else if (y > FIELD - .1) return B.T > B.stops[1] + .02 ? FIELD + .06 : null;
+    return null;
+  };
+  function hasten(dt) {
+    if (dt) vy += ((y - y1) / dt - vy) * (1 - Math.exp(-dt * 8)); y1 = y; calmed = settled() ? calmed + dt : 0;
+    const d = Math.abs(vy) > .15 ? Math.sign(vy) : way0, g = gate(d), busy = playing(); held = pushed > 0 && g !== null ? held + dt : g === null ? 0 : held; let need = 1;
+    const left = p => p.tween ? p.tween.time - p.tween.at : 0;
+    if (queued || pushed > 0 && g !== null) need = 3.2;
+    else if (busy && Math.abs(vy) > .15) {
+      const rest = d > 0 ? (y < FIELD - 1 ? left(A) + (P < 1 && y > POS[1] ? OPEN * (1 - P) * 1.6 + LOOK : 0) : left(B) + (aim - B.at) * 3) : y > FIELD - .1 ? left(B) : left(A) + P * CLOSE * 1.6, to = g ?? (d < 0 ? 0 : FIELD + 1.42);
+      need = clamp(rest / Math.max(.25, Math.abs(y - to) / Math.abs(vy)), 1, 3.2);
+    } else if (B.at < aim) need = 1.8;
+    haste = busy ? Math.max(need, Math.min(haste, 2.4)) : 1;     // 손을 떼도 그 장면이 끝날 때까지는 빠르기를 유지합니다
+  }
+  story.addEventListener('wheel', e => {
+    if (e.ctrlKey || !e.deltaY || still) return; const d = Math.sign(e.deltaY), go = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? H : 1) / H; way0 = d; wheeled = performance.now(); const g = gate(d);
+    if (g !== null && (y + go - g) * d > 0) { pushed = .35; if (e.cancelable) e.preventDefault(); if ((g - y) * d > .002) scrollTo({top: top() + g * H, behavior: 'instant'}); }
+  }, {passive: false});
   // ── 손가락으로 넘길 때: 한 번 밀면 한 장면씩. 장면이 재생되는 동안 밀면 빨리 끝낸 뒤 이어서 넘어갑니다 ──
   let queued = 0, idle = 0, glide = null, touching = false, moved = 0;     // 기다리는 방향, 장면이 끝나고 지난 시간, 섹션 사이를 옮기는 중, 손가락이 닿아 있는지, 마지막으로 스크롤된 때
   const LAST = HOLD[HOLD.length - 1], playing = () => !!(A.tween || auto || B.tween || B.at < aim || glide || (A.at === 2 && y > CARD[1] && y < FIELD - 1 && P < 1));
@@ -293,7 +329,7 @@
   }
   function flick(dt, now) {
     if (glide) { const u = clamp((glide.at += dt) / .75), e = u < .5 ? 4 * u * u * u : 1 - (2 - 2 * u) ** 3 / 2; scrollTo({top: top() + mix(glide.a, glide.b, e) * H, behavior: 'instant'}); if (u >= 1) glide = null; }
-    idle = playing() ? 0 : idle + dt; if (queued && idle > PAUSE) move(queued);
+    idle = playing() ? 0 : idle + dt; if (queued && idle > (queued < 0 ? .12 : PAUSE)) move(queued);
     if (coarse && !still && !touching && !glide && now - moved > 180 && y > .02 && y < LAST) { const to = HOLD.reduce((a, v) => Math.abs(v - y) < Math.abs(a - y) ? v : a); if (Math.abs(to - y) > .03) glide = {a: y, b: to, at: 0}; }     // 어중간한 곳에 멈추면 가까운 장면으로 맞춥니다
   }
   let coarse = false, sx = 0, sy = 0, way = '';
@@ -301,12 +337,12 @@
   story.addEventListener('touchmove', e => {
     const d = sy - e.touches[0].clientY, x = sx - e.touches[0].clientX; if (e.touches.length > 1) way ||= 'free'; if (!way && (d || x)) way = Math.abs(d) >= Math.abs(x) && mine(Math.sign(d)) ? 'step' : 'free';
     if (way === 'free') return; if (e.cancelable) e.preventDefault();
-    if (way === 'step' && Math.abs(d) > 26) { way = 'done'; const s = Math.sign(d); if (!mine(s) || glide) return; if (s < 0 || (!playing() && idle > PAUSE * .5)) move(s); else queued = s; }
+    if (way === 'step' && Math.abs(d) > 26) { way = 'done'; const s = Math.sign(d); if (!mine(s) || glide) return; const cross = s < 0 && y > FIELD - .1 && nextHold(s) < FIELD && B.T > B.stops[1] + .02; if (!cross && (s < 0 || (!playing() && idle > PAUSE * .5))) move(s); else queued = s; }
   }, {passive: false});
   for (const n of ['touchend', 'touchcancel']) story.addEventListener(n, e => { touching = e.touches.length > 0; moved = performance.now(); }, {passive: true});
 
   function jump(i) {
-    glide = null; queued = 0;
+    glide = null; queued = 0; pushed = 0; wheeled = -1e9;
     const far = i < 3 && y > FIELD - .5, skip = i > 2 && B.at < i - 2;   // 보이지 않던 섹션으로 갈 때는 되감기를 보여 주지 않습니다
     scrollTo({top: top() + MARK[i] * H, behavior: 'instant'});
     if (far && i < 3) { A.snap(i); P = i === 2 ? 1 : 0; open = i === 2; looked = 9; auto = null; pace = 0; dirtyA = true; } if (i === 3) { B.snap(0); aim = 0; } else if (skip) { B.snap(2); aim = 2; } hurry = i === 5; rested = hurry ? 9 : 0;
