@@ -11,7 +11,7 @@
   // 스크롤 위치는 모두 화면 높이의 배수입니다
   const POS = [0, .95, 1.9], REACH = .3;                 // 시계, 버스 도착, 굴착 현장
   const CARD = [1.9, 2.2], HAND = .17;                   // 이 구간은 스크롤한 만큼만(HAND까지) 줄어들고, 끝(임계점)을 넘으면 세 장까지 스스로 펼쳐집니다
-  const OPEN = 2.3, CLOSE = 1.3, LOOK = .6;              // 펼쳐지는 시간, 되돌아가는 시간, 급하게 넘겨도 굴착 현장을 보여 주는 시간(초)
+  const OPEN = 2.6, CLOSE = 1.7, LOOK = .6;              // 펼쳐지는 시간, 되돌아가는 시간, 급하게 넘겨도 굴착 현장을 보여 주는 시간(초)
   const FIELD = 4.2, UP = [-.3, .4, 1.0], DOWN = [-1, .15, .7];   // ECOBIT 섹션이 시작하는 곳, 거기서부터 설치·도심·숲이 시작되는 거리와 되돌아가는 거리(style.css의 섹션 높이와 짝)
   const MARK = [0, .95, 2.75, FIELD, FIELD + .65, FIELD + 1.35], REST = .9;   // 아래 점을 눌렀을 때 가는 곳, 급하게 넘겨도 다 선 폴형과 제품 문구를 보여 주는 시간(초)
   const HOLD = [0, .95, 1.9, 2.75, FIELD, FIELD + .65, FIELD + 1.35], PAUSE = .6;   // 손가락으로 넘길 때 한 번에 한 곳씩 멈추는 자리, 장면이 끝나고 다음으로 가기 전 쉬는 시간(초)
@@ -26,7 +26,7 @@
       go(s, quick) {
         this.at = s; const a = this.T, b = stops[s], way = Math.abs(b - a); if (way < .001) { this.tween = null; this.speed = 0; return; }
         if (still) { this.T = b; this.tween = null; this.speed = 0; return; }
-        const hops = quick || stops.some(v => v > Math.min(a, b) + .01 && v < Math.max(a, b) - .01), time = b < a ? clamp(way * (quick ? .5 : hops ? .6 : .8), .6, quick ? 4 : 6.4) : hops ? clamp(way * .5, 1, 4) : Math.max(.5, way * (this.speed > 0 ? .9 : 1));
+        const hops = quick || stops.some(v => v > Math.min(a, b) + .01 && v < Math.max(a, b) - .01), time = b < a ? clamp(way * (quick ? .6 : hops ? .7 : .9), .7, quick ? 4.6 : 7.4) : quick ? clamp(way * .7, 1, 4.6) : Math.max(.6, way);
         const turn = this.speed * (b - a) < 0, v = Math.abs(this.speed) > .05 ? this.speed * time : (b - a) * (b < a ? 1.3 : .5), old = this.tween ? this.tween.b : a, most = turn ? Math.min(1.2, way * 3) : way * 3;
         run++; this.tween = {a, b, v: clamp(v, -most, most), time, at: 0, lo: Math.min(a, b, turn ? old : b), hi: Math.max(a, b, turn ? old : b)};
       },
@@ -41,7 +41,8 @@
       }};
   }
   const A = player([0, 3.0, 7.4]), B = player([0, 5.4, 9.4, 16]);     // B: 빈 노지, 폴형이 다 섬, 도심이 됨, 숲이 됨
-  const brisker = p => Math.min(rate, Math.max(1, 5 / Math.max(.1, Math.abs(p.speed))));     // 아무리 빨리 넘겨도 장면이 휙 지나가지 않게, 1초에 5초 분량까지만
+  const brisker = p => Math.min(rate, Math.max(1, SWIFT / Math.max(.1, Math.abs(p.speed))));     // 아무리 빨리 넘겨도 장면이 휙 지나가지 않게, 1초에 SWIFT초 분량까지만
+  const FAST = 1.35, SWIFT = 2.6;                        // 아무리 급하게 넘겨도 재생은 평소의 FAST배까지만 빨라집니다
   const SET = [2.2, 5];                                  // 폴형이 내려오기 시작하는 때와 다 서는 때(초)
 
   // ── 프레임 ──
@@ -241,7 +242,7 @@
   function words() {
     const a = A.stops, b = B.stops, was = i => copies[i].classList.contains('on'), on = still     // 멈추지 않고 지나가는 장면의 제목은 새로 띄우지 않습니다
        ? [A.at === 0, A.at === 1, A.at === 2, B.at < 2, B.at === 2, B.at === 3]
-      : [A.at === 0 && A.T < .5, A.at === 1 && A.T > a[1] - .9 && A.T < a[1] + .9 && (was(1) || !A.tween || rate < 2), A.at === 2 && P > .36, B.at > 0 && B.T > .05 && B.T < b[1] + .12, B.at > 1 && B.T > b[2] - .9 && B.T < b[2] + .9 && (was(4) || B.at === 2), B.at === 3 && B.T > b[3] - 1.1];
+      : [A.at === 0 && A.T < .5, A.at === 1 && A.T > a[1] - .9 && A.T < a[1] + .9 && (was(1) || !A.tween || A.tween.b === a[1] || A.speed < 1.6), A.at === 2 && P > .36, B.at > 0 && B.T > .05 && B.T < b[1] + .12, B.at > 1 && B.T > b[2] - .9 && B.T < b[2] + .9 && (was(4) || B.at === 2), B.at === 3 && B.T > b[3] - 1.1];
     copies.forEach((c, i) => { if (c.classList.contains('on') !== on[i]) { c.classList.toggle('on', on[i]); c.toggleAttribute('inert', !on[i]); [tale, tale, tale, brand, brand, brand][i].classList.toggle('v' + '012f34'[i], on[i]); } });
     copies[3].classList.toggle('told', still || B.T > 3);     // 굴착 자리가 지워질 때 뒷문장이 나옵니다
   }
@@ -258,7 +259,7 @@
     const goal = !free ? 0 : still || open ? 1 : looked > LOOK ? clamp((y - CARD[0]) / (CARD[1] - CARD[0])) * HAND : 0, from = P;
     const leave = !free && P > 0 && !still;
     if (still || (!free && !P)) auto = null; else if (open !== was || (leave && !(auto && auto.out))) { const way = goal - P, time = Math.max(.3, (open ? OPEN : CLOSE) * Math.abs(way)); auto = Math.abs(way) < .002 ? null : {a: P, v: way > 0 ? clamp(pace * time, 0, way * 3) : clamp(pace * time, way * 3, 0), time, at: 0, out: leave}; }
-    if (auto) { const u = clamp((auto.at += dt * Math.min(rate, 1.8)) / auto.time), u2 = u * u, u3 = u2 * u; P = clamp(auto.a + auto.v * (u3 - 2 * u2 + u) + (goal - auto.a) * (3 * u2 - 2 * u3)); if (u >= 1) { P = goal; auto = null; } }
+    if (auto) { const u = clamp((auto.at += dt * rate) / auto.time), u2 = u * u, u3 = u2 * u; P = clamp(auto.a + auto.v * (u3 - 2 * u2 + u) + (goal - auto.a) * (3 * u2 - 2 * u3)); if (u >= 1) { P = goal; auto = null; } }
     else if (P !== goal) { const n = still ? goal : P + clamp((goal - P) * (1 - Math.exp(-dt * 11)), -dt * 2.6, dt * 1.5); P = Math.abs(goal - n) < .0008 ? goal : n; }
     if (P !== from) dirtyA = true; pace = dt ? (P - from) / dt : 0;
     for (const n in brisk) { const p = n === 'street' ? A : B, v = p.tween ? Math.abs(p.speed) * brisker(p) : 0, was = brisk[n]; brisk[n] = v > (was > 2 ? 4.2 : 4.8) ? 4 : v > (was > 1 ? 2.1 : 2.4) ? 2 : 1; }
@@ -267,7 +268,6 @@
     want = B.tween && y > FIELD - 1 ? [...reel(B.T), Math.sign(B.tween.b - B.tween.a)] : A.tween ? ['street', streetAt(A.T), Math.sign(A.tween.b - A.tween.a)] : null;
     if (B.step(dt * brisker(B), needBB)) { const [n, i] = reel(B.T); dirtyB = true; if (B.tween) { const way = B.tween.b > B.tween.a ? 1 : -1, next = way > 0 ? {plant: 'morph', morph: 'city'}[n] : {city: 'morph', morph: 'plant'}[n]; ahead(n, i, way); if (next && COUNT[n] && (way > 0 ? COUNT[n] - i : i) < 26) ahead(next, way > 0 ? -1 : COUNT[next], way); } rested = 0; }
     else { rested += dt * rate; if (B.at < aim && (!B.at || rested > REST)) { rested = 0; B.go(B.at + 1, hurry); hurry = false; } }     // 넘겨도 한 단계씩 차례로 보여 줍니다
-    if (haste > 2.2 && B.tween && B.at < aim && B.tween.b > B.tween.a) B.go(aim);     // 아주 급하게 넘기면 단계마다 서지 않고 한 번에 이어 갑니다
     $('.load').hidden = !(Math.max(A.tween ? A.waited : 0, B.tween ? B.waited : 0) > .6);
     const seeA = y < FIELD - .01 && y > -1, seeB = y > FIELD - 1.02;
     alive(dt, seeA);
@@ -298,7 +298,7 @@
   let haste = 1, pushed = 0, held = 0, wheeled = -1e9, way0 = 0, vy = 0, y1 = 0, calmed = 0;     // 목표 빠르기, 문턱을 미는 중인 남은 시간, 붙잡아 둔 시간, 마지막 휠, 방향, 스크롤 속도(화면/초)
   const settled = () => A.at === 2 && !A.tween && P > .995;
   const gate = d => {                                    // 가는 방향에 닫혀 있는 문턱의 위치
-    if (still || held > 4.5 || Math.max(A.waited, B.waited) > .6) return null;
+    if (still || held > 8 || Math.max(A.waited, B.waited) > .6) return null;
     if (d > 0) { if (y < FIELD - 1) return settled() && calmed > .3 ? null : FIELD - 1.1; if (y > FIELD - .1) return B.at === 3 && B.T > B.stops[3] - 1 ? null : FIELD + 1.42; }
     else if (y > FIELD - .1) return B.T > B.stops[1] + .02 ? FIELD + .06 : null;
     return null;
@@ -307,12 +307,12 @@
     if (dt) vy += ((y - y1) / dt - vy) * (1 - Math.exp(-dt * 8)); y1 = y; calmed = settled() ? calmed + dt : 0;
     const d = Math.abs(vy) > .15 ? Math.sign(vy) : way0, g = gate(d), busy = playing(); held = pushed > 0 && g !== null ? held + dt : g === null ? 0 : held; let need = 1;
     const left = p => p.tween ? p.tween.time - p.tween.at : 0;
-    if (queued || pushed > 0 && g !== null) need = 3.2;
+    if (queued || pushed > 0 && g !== null) need = FAST;
     else if (busy && Math.abs(vy) > .15) {
       const rest = d > 0 ? (y < FIELD - 1 ? left(A) + (P < 1 && y > POS[1] ? OPEN * (1 - P) * 1.6 + LOOK : 0) : left(B) + (aim - B.at) * 3) : y > FIELD - .1 ? left(B) : left(A) + P * CLOSE * 1.6, to = g ?? (d < 0 ? 0 : FIELD + 1.42);
-      need = clamp(rest / Math.max(.25, Math.abs(y - to) / Math.abs(vy)), 1, 3.2);
-    } else if (B.at < aim) need = 1.8;
-    haste = busy ? Math.max(need, Math.min(haste, 2.4)) : 1;     // 손을 떼도 그 장면이 끝날 때까지는 빠르기를 유지합니다
+      need = clamp(rest / Math.max(.25, Math.abs(y - to) / Math.abs(vy)), 1, FAST);
+    } else if (B.at < aim) need = 1.15;
+    haste = busy ? Math.max(need, haste) : 1;     // 손을 떼도 그 장면이 끝날 때까지는 빠르기를 유지합니다
   }
   story.addEventListener('wheel', e => {
     if (e.ctrlKey || !e.deltaY || still) return; const d = Math.sign(e.deltaY), go = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? H : 1) / H; way0 = d; wheeled = performance.now(); const g = gate(d);
