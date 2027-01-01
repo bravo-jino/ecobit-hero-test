@@ -24,6 +24,10 @@ body{font-family:"ECOBIT Text","Pretendard Variable",Pretendard,"Apple SD Gothic
 .copy>p{margin-top:clamp(12px,1.3vw,24px);font-size:clamp(16px,1.35vw,23px);line-height:1.6;color:#3d4c66;letter-spacing:-.02em;opacity:.004;will-change:transform,opacity;transform:translateY(12px);transition:opacity .25s,transform .25s}
 .copy.on>p{opacity:1;transform:none;transition:opacity .7s .36s,transform .9s .36s var(--out)}
 
+.copy>.who{margin:0 0 clamp(8px,.9vw,16px);font-size:clamp(16px,1.25vw,22px);font-weight:600;line-height:1.4;color:#1b4fb8;letter-spacing:-.03em}
+.copy.on>.who{transition-delay:.1s}
+.who b{font-weight:750}
+
 /* 카드 */
 .cards{position:absolute;left:var(--edge);right:var(--edge);top:clamp(246px,38vh,410px);display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(14px,1.5vw,28px);}
 .card{--p:0;background:#fff;border-radius:clamp(14px,1.3vw,24px);overflow:hidden;box-shadow:0 18px 44px #1b345c1a;opacity:max(.004,var(--p));transform:translateY(calc((1 - var(--p))*72px))}
@@ -81,6 +85,8 @@ body{font-family:"ECOBIT Text","Pretendard Variable",Pretendard,"Apple SD Gothic
 .veil.dark{background:radial-gradient(64% 62% at 50% 50%,#04140cd9,#04140c80 58%,#04140c26);transition-duration:1.2s}
 .veil.sky{background:radial-gradient(46% 44% at 16% 20%,#dfe9f3e6 30%,#dfe9f300)}
 .vf .veil.sky,.v1 .veil.top,.v3 .veil.side,.v4 .veil.dark{opacity:1}
+/* 숲 그림을 받는 잠깐 동안 회색 대신 보이는 아주 작은 미리보기 */
+.brand .stage.v4{background:#8fa07c url(data:image/webp;base64,UklGRmQBAABXRUJQVlA4IFgBAADwCgCdASpAACQAPrVSm0ynJaKiPVuYAOAWiWMAz1wXwXMbCHYL/E1JM3id5WlbzU91EN24qv0exnV22SDg/m4iR95gprGFZ4grx19+dMb3QL7SqTw4AThkOQl39z7kAYAA+gitcULFWmZUCSxCSCjyuYZ1bPRDGW2VSzVhyuVlPf2Vgd8+euL/fSaEovPxqxe1kfL0+jQbQxCxjsVPKXd9uf8i2eQJMGZDE020CDCFFTcZf1q1/dyHoqqcsGRiOQ5VDKPrk6zSlSrbOPSVvtsG3bIc4HgEBxKLxVT4WwaIm3UvfKhnWgf4eE/wad2YJO7fTlo5MxOoTu6zMNW/gX+erBngG4imy1mAEww9jzVh4qYUyNEYuzaGpP09hfcsUC1C/B613AVnojQBtfWaPMwKMPjvuerWocARfiUHkAN8VZh3yY41BH2yvvjbxftFKvDDh+DC2hoAAA==) 50%/cover}
 
 /* 조작: 두 섹션이 지나가는 동안 화면에 붙어 있고, 다음 내용으로 내려가면 사라집니다 */
 .ui{position:fixed;left:0;top:0;width:100%;height:100vh;height:100dvh;pointer-events:none;z-index:5;transition:opacity .35s,visibility .35s}
@@ -98,6 +104,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .ui.end .skip{display:none}
 
 @media (max-aspect-ratio:9/10){
+  .brand .stage.v4{background-image:url(data:image/webp;base64,UklGRloBAABXRUJQVlA4IE4BAABwCgCdASokAEAAPtlcokyoJaMiMrSeYQAbCUAYtayYAURKs2V8tKJEx2rOwljFUAo1zgFdxVm1DKmBo80mgkEz5m83Zo4joru9SXPJ7oxmM74q9s4tfJke01H2AAD84Aq9q4J3V0aKGcpJvDQgUIIUBn721yj0T8nv/61p4//OXmU1x2pKgWPGOKB4xtJW69kUQS/UwECPdC74yMJq41zz3G4azzWLPnbRZrGVVRnW8SNVBxC9f+nCg0V/S5wATDlKCUp6EhZPWiJsHfjJZpVHQcG62p54qEhiLsM6A/c5cbYZkw/OTeKrcZC5g/amP1N3RBgAtix9tRGUyEjq6lheGYwJpFP2M1De3MnRjGPJAFDADmbn0A1lEW0xeQIn07LR9CnSlGwCoJI5b4wIPSR3/+V0Ck7nF5NDksl9vw+AkO1q8p+3hQY5qWh2hgAA)}
+  .cf h2{font-size:clamp(28px,8.1vw,68px)}
   .story{--edge:clamp(22px,6vw,64px)}.tools{top:20px;bottom:auto;right:var(--edge)}
   .copy{top:clamp(84px,12vh,150px)}
   .copy h1,.copy h2{font-size:clamp(32px,9.2vw,76px)}.c2 h2{font-size:clamp(20px,6.75vw,60px)}.cf>p{margin-top:8px;font-size:clamp(16px,2.7vw,24px)}

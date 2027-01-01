@@ -9,7 +9,7 @@
   // 제자리에서 계속 반복되는 움직임: 한 바퀴의 길이(초). 굴착기는 움직이는 부분만 따로 그림으로 받아 굴착 현장 위에 덧그립니다
   const LOOP = {dig: 5.6, rural: 4.8, wire: 4.8}, DIG = window.ECOBIT_DIG || {};
   // 스크롤 위치는 모두 화면 높이의 배수입니다
-  const POS = [0, .95, 1.9], REACH = .3;                 // 시계, 버스 도착, 굴착 현장
+  const POS = [0, .95, 1.9], REACH = [.05, .3];                 // 시계, 버스 도착, 굴착 현장
   const CARD = [1.9, 2.2], HAND = .17;                   // 이 구간은 스크롤한 만큼만(HAND까지) 줄어들고, 끝(임계점)을 넘으면 세 장까지 스스로 펼쳐집니다
   const OPEN = 2.6, CLOSE = 1.7, LOOK = .6;              // 펼쳐지는 시간, 되돌아가는 시간, 급하게 넘겨도 굴착 현장을 보여 주는 시간(초)
   const FIELD = 4.2, UP = [-.3, .4, 1.0], DOWN = [-1, .15, .7];   // ECOBIT 섹션이 시작하는 곳, 거기서부터 설치·도심·숲이 시작되는 거리와 되돌아가는 거리(style.css의 섹션 높이와 짝)
@@ -42,7 +42,7 @@
   }
   const A = player([0, 3.0, 7.4]), B = player([0, 5.4, 9.4, 16]);     // B: 빈 노지, 폴형이 다 섬, 도심이 됨, 숲이 됨
   const brisker = p => Math.min(rate, Math.max(1, SWIFT / Math.max(.1, Math.abs(p.speed))));     // 아무리 빨리 넘겨도 장면이 휙 지나가지 않게, 1초에 SWIFT초 분량까지만
-  const FAST = 1.35, SWIFT = 2.6;                        // 아무리 급하게 넘겨도 재생은 평소의 FAST배까지만 빨라집니다
+  const FAST = 1.35, SWIFT = 2.6, HASTY = .9;                        // 아무리 급하게 넘겨도 재생은 평소의 FAST배까지만 빨라집니다
   const SET = [2.2, 5];                                  // 폴형이 내려오기 시작하는 때와 다 서는 때(초)
 
   // ── 프레임 ──
@@ -86,13 +86,16 @@
   const half = (o, ...N) => N.flatMap(n => { const q = []; for (let i = o; i < COUNT[n]; i += 2) q.push([n, i]); return q; }), plan = (...N) => [...half(0, ...N), ...half(1, ...N)];
   function load() {
     kind = W / H < .9 ? 'mo' : 'pc';
-    if (!store[kind]) { store[kind] = {}; for (const n in COUNT) store[kind][n] = []; busy[kind] = 0; wait[kind] = [...plan('watch'), ...plan('street')]; wait[kind].more = [['land', 0], ...half(0, 'dig', 'rural', 'wire', 'plant', 'morph', 'city'), ...half(1, 'plant', 'morph', 'city', 'dig', 'rural', 'wire')]; }
-    if (y > .3 && wait[kind].more) { const m = wait[kind].more, a = wait[kind]; a.more = null; a.push(...m); }     // 숲 장면은 스크롤을 시작한 방문자에게만 보냅니다
+    if (!store[kind]) { store[kind] = {}; for (const n in COUNT) store[kind][n] = []; busy[kind] = 0; const END = COUNT.city - 1; wait[kind] = [...plan('watch'), ['city', END], ...plan('street')]; wait[kind].more = [['land', 0], ...half(0, 'dig', 'rural', 'wire', 'plant', 'morph', 'city'), ...half(1, 'plant', 'morph', 'city', 'dig', 'rural', 'wire')].filter(([n, i]) => n !== 'city' || i !== END); }     // 건너뛰거나 마지막에서 새로고침해도 숲이 바로 보이게 마지막 그림은 먼저 받습니다
+    if (y > .05 && wait[kind].more) { const m = wait[kind].more, a = wait[kind]; a.more = null; a.push(...m); }     // 숲 장면은 스크롤을 시작한 방문자에게만 보냅니다
     pump(kind);
   }
   // 지금 재생 중인 장면에서 곧 나올 그림을 먼저 받습니다(건너뛰었다가 바로 되돌아가도 기다리지 않게)
   let want = null;
+  // 재생 중이 아닐 때 화면에 보여야 할 그림
+  const shown = () => y > FIELD - 1 ? B.T <= B.stops[1] ? [['land', 0], ['plant', pick('plant', plantAt(B.T))]] : [reel(B.T)].map(([n, i]) => [n, pick(n, i)]) : A.at === 2 ? [['street', COUNT.street - 1]] : A.at === 1 ? [['street', HALT]] : [];
   function next(q) {
+    for (const [n, i] of shown()) if (!store[kind][n][i]) { const at = q.findIndex(([m, j]) => m === n && j === i); if (at >= 0) return q.splice(at, 1)[0]; }
     if (want) { const [n, i, way] = want; let at = -1, w = 60; q.forEach(([m, j], x) => { const d = (j - i) * way; if (m === n && d > -3 && d + (j % 2 ? 16 : 0) < w) { w = d + (j % 2 ? 16 : 0); at = x; } }); if (at >= 0) return q.splice(at, 1)[0]; }
     return q.shift();
   }
@@ -220,10 +223,12 @@
   // 설치: 고정된 노지 그림 위에 움직이는 부분만 덧그립니다
   const PLANT = window.ECOBIT_PLANT || {};
   const SIDE = {pc: .7, mo: .5};                         // 설치 장면에서 그림을 자르는 위치. 도심으로 바뀌는 동안 가운데로 옮겨 숲 장면과 맞춥니다
+  // 도심: 화면이 옆으로 길면 위아래가 잘리므로, 태양광 패널 위에 여백이 남을 만큼 그림을 내립니다. 숲으로 가면서 가운데로 돌아옵니다
+  const TIP = .062, lift = dh => dh - H < 1 ? .5 : clamp((TIP * dh - Math.min(96, H * .12)) / (dh - H), 0, .5);
   function paintB() {
     const T = B.T, [n, i] = reel(T); g = gB; g.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (n === 'plant') return paintField(T);
-    const im = between(n, i), k = n === 'city' ? 1 : ramp(T, B.stops[1], B.stops[2]); if (!im) return; const s = Math.max(W / im.width, H / im.height), dw = im.width * s, dh = im.height * s, at = [(W - dw) * mix(SIDE[kind], .5, k), (H - dh) * mix(.72, .5, k), dw, dh];
+    const im = between(n, i), k = n === 'city' ? 1 : ramp(T, B.stops[1], B.stops[2]); if (!im) return; const s = Math.max(W / im.width, H / im.height), dw = im.width * s, dh = im.height * s, at = [(W - dw) * mix(SIDE[kind], .5, k), (H - dh) * (n === 'city' ? mix(kind === 'pc' ? lift(dh) : .5, .5, ramp(T, B.stops[2], B.stops[2] + 3.6)) : mix(.72, kind === 'pc' ? lift(dh) : .5, k)), dw, dh];
     // 장면이 이어지는 곳: 앞 그림과 뒤 그림이 조금 달라도 튀지 않게 겹쳐 넘깁니다
     const into = n === 'morph' ? ramp(T, B.stops[1], B.stops[1] + .45) : 1, last = n === 'morph' ? ramp(i, 135, COUNT.morph - 1) : 0, soft = into < 1 && paintField(B.stops[1]); g.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (soft) g.globalAlpha = into; else g.clearRect(0, 0, W, H); im.lay(...at); g.globalAlpha = 1;
@@ -267,8 +272,9 @@
     if (A.at === 2 || P < .01) { if (A.step(dt * brisker(A), needA)) { dirtyA = true; if (A.tween) ahead('street', streetAt(A.T), A.tween.b > A.tween.a ? 1 : -1); } }   // 되돌아갈 때는 카드가 먼저 펼쳐집니다
     want = B.tween && y > FIELD - 1 ? [...reel(B.T), Math.sign(B.tween.b - B.tween.a)] : A.tween ? ['street', streetAt(A.T), Math.sign(A.tween.b - A.tween.a)] : null;
     if (B.step(dt * brisker(B), needBB)) { const [n, i] = reel(B.T); dirtyB = true; if (B.tween) { const way = B.tween.b > B.tween.a ? 1 : -1, next = way > 0 ? {plant: 'morph', morph: 'city'}[n] : {city: 'morph', morph: 'plant'}[n]; ahead(n, i, way); if (next && COUNT[n] && (way > 0 ? COUNT[n] - i : i) < 26) ahead(next, way > 0 ? -1 : COUNT[next], way); } rested = 0; }
-    else { rested += dt * rate; if (B.at < aim && (!B.at || rested > REST)) { rested = 0; B.go(B.at + 1, hurry); hurry = false; } }     // 넘겨도 한 단계씩 차례로 보여 줍니다
-    $('.load').hidden = !(Math.max(A.tween ? A.waited : 0, B.tween ? B.waited : 0) > .6);
+    else { rested += dt * rate; if (B.at < aim && (!B.at || rested > REST)) { rested = 0; B.go(B.at + 1, hurry); hurry = false; haste = 1; } }     // 넘겨도 한 단계씩 차례로 보여 줍니다
+    bare = !A.tween && !B.tween && shown().some(([n, i]) => !has(n, i)) ? bare + dt : 0;     // 멈춰 있는데 보여 줄 그림이 아직 없으면 기다리는 중이라고 알립니다
+    $('.load').hidden = !(Math.max(A.tween ? A.waited : 0, B.tween ? B.waited : 0, bare) > .6);
     const seeA = y < FIELD - .01 && y > -1, seeB = y > FIELD - 1.02;
     alive(dt, seeA);
     if (still && seeA && seoul().m !== minute) { minute = seoul().m; dirtyA = true; }      // 움직임을 꺼도 시각은 맞춥니다
@@ -279,24 +285,27 @@
 
   // ── 스크롤 → 장면 ──
   const top = () => story.getBoundingClientRect().top + scrollY;
-  let aim = 0, rested = 0, rate = 1, hurry = false;                               // ECOBIT 섹션에서 가야 할 단계, 한 단계가 끝나고 쉰 시간, 재생 빠르기, 건너뛰기를 눌렀는지
+  let aim = 0, rested = 0, rate = 1, hurry = false, bare = 0;                               // ECOBIT 섹션에서 가야 할 단계, 한 단계가 끝나고 쉰 시간, 재생 빠르기, 건너뛰기를 눌렀는지
   function read(quick) {
     const y0 = y; y = (scrollY - top()) / H;
     if (performance.now() - wheeled < 400 && !glide) { const d = Math.sign(y - y0), was = y; y = y0; const g = d ? gate(d) : null; y = was; if (g !== null && (y - g) * d > .002 && (y0 - g) * d < .16) { pushed = .35; scrollTo({top: top() + g * H, behavior: 'instant'}); y = g; } }     // 이미 굴러가던 스크롤이 문턱을 넘으면 되돌립니다
     let s = A.at, b = aim;
-    while (s < 2 && y > POS[s] + REACH) s++; while (s > 0 && y < POS[s - 1] + .17) s--;
+    const dir = y - y0;     // 첫 장면은 휠을 한 칸만 굴려도 시작하므로, 되돌아가는 것은 위로 올릴 때만 봅니다
+    while (s < 2 && y > POS[s] + REACH[s] && (s || dir >= 0)) s++; while (s > 0 && y < POS[s - 1] + .17 && (s > 1 || dir < 0 || y < .02)) s--;
     while (b < 3 && y > FIELD + UP[b]) b++; while (b > 0 && y < FIELD + DOWN[b - 1]) b--;
     if (s !== A.at) { if (y > FIELD - .02) A.snap(s); else A.go(s, quick); dirtyA = true; }
     if (b !== aim) {                                     // 앞으로는 한 단계씩(step에서), 되돌아갈 때는 바로 갑니다. 화면 밖에서는 처음으로 돌려 둡니다
       const from = aim; aim = b; if (!b || still) B.snap(b); else if (b < from && b < B.at) { if (b < 1) B.snap(b); else B.go(b, quick); } else if (B.at === 0) B.go(1); dirtyB = true;
     }
     const n = y > FIELD - .5 ? 2 + Math.max(1, aim) : A.at; if (n !== spot || !dots.some(d => d.hasAttribute('aria-current'))) { spot = n; dots.forEach((d, i) => i === n ? d.setAttribute('aria-current', 'step') : d.removeAttribute('aria-current')); }
-    if (y > .3 && wait[kind].more) load();
+    if (y > .05 && wait[kind].more) load();
     ui.classList.toggle('end', n === 5); ui.classList.toggle('off', y < -.5 || story.getBoundingClientRect().bottom < H * .6);
   }
   // ── 섹션이 바뀌는 문턱: 장면이 끝나기 전에 휠을 굴리면 잠깐 붙잡아 두고 그만큼 빨리 재생합니다. 화면이 고정된 구간 안쪽이라 붙잡혀도 화면이 튀지 않습니다 ──
   let haste = 1, pushed = 0, held = 0, wheeled = -1e9, way0 = 0, vy = 0, y1 = 0, calmed = 0;     // 목표 빠르기, 문턱을 미는 중인 남은 시간, 붙잡아 둔 시간, 마지막 휠, 방향, 스크롤 속도(화면/초)
   const settled = () => A.at === 2 && !A.tween && P > .995;
+  let whirl = 0, rush = 0;                               // 휠을 굴리는 빠르기(화면/초), 급하게 넘긴 지 얼마나 됐는지(초)
+  const own = () => { y1 = y; };                         // 화면이 스스로 옮긴 거리는 방문자가 넘긴 빠르기로 치지 않습니다
   const gate = d => {                                    // 가는 방향에 닫혀 있는 문턱의 위치
     if (still || held > 8 || Math.max(A.waited, B.waited) > .6) return null;
     if (d > 0) { if (y < FIELD - 1) return settled() && calmed > .3 ? null : FIELD - 1.1; if (y > FIELD - .1) return B.at === 3 && B.T > B.stops[3] - 1 ? null : FIELD + 1.42; }
@@ -304,18 +313,18 @@
     return null;
   };
   function hasten(dt) {
-    if (dt) vy += ((y - y1) / dt - vy) * (1 - Math.exp(-dt * 8)); y1 = y; calmed = settled() ? calmed + dt : 0;
+    if (glide) own(); if (dt) { vy += ((y - y1) / dt - vy) * (1 - Math.exp(-dt * 8)); whirl *= Math.exp(-dt * 4); } y1 = y; rush = Math.max(Math.abs(vy), whirl) > HASTY ? rush + dt : 0; calmed = settled() ? calmed + dt : 0;
     const d = Math.abs(vy) > .15 ? Math.sign(vy) : way0, g = gate(d), busy = playing(); held = pushed > 0 && g !== null ? held + dt : g === null ? 0 : held; let need = 1;
     const left = p => p.tween ? p.tween.time - p.tween.at : 0;
-    if (queued || pushed > 0 && g !== null) need = FAST;
-    else if (busy && Math.abs(vy) > .15) {
+    if (queued || rush > .6 && pushed > 0 && g !== null) need = FAST;
+    else if (busy && rush > .6 && Math.abs(vy) > .15) {
       const rest = d > 0 ? (y < FIELD - 1 ? left(A) + (P < 1 && y > POS[1] ? OPEN * (1 - P) * 1.6 + LOOK : 0) : left(B) + (aim - B.at) * 3) : y > FIELD - .1 ? left(B) : left(A) + P * CLOSE * 1.6, to = g ?? (d < 0 ? 0 : FIELD + 1.42);
       need = clamp(rest / Math.max(.25, Math.abs(y - to) / Math.abs(vy)), 1, FAST);
-    } else if (B.at < aim) need = 1.15;
+    }
     haste = busy ? Math.max(need, haste) : 1;     // 손을 떼도 그 장면이 끝날 때까지는 빠르기를 유지합니다
   }
   story.addEventListener('wheel', e => {
-    if (e.ctrlKey || !e.deltaY || still) return; const d = Math.sign(e.deltaY), go = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? H : 1) / H; way0 = d; wheeled = performance.now(); const g = gate(d);
+    if (e.ctrlKey || !e.deltaY || still) return; const d = Math.sign(e.deltaY), go = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? H : 1) / H; way0 = d; wheeled = performance.now(); whirl += Math.abs(go) * 4; const g = gate(d);
     if (g !== null && (y + go - g) * d > 0) { pushed = .35; if (e.cancelable) e.preventDefault(); if ((g - y) * d > .002) scrollTo({top: top() + g * H, behavior: 'instant'}); }
   }, {passive: false});
   // ── 손가락으로 넘길 때: 한 번 밀면 한 장면씩. 장면이 재생되는 동안 밀면 빨리 끝낸 뒤 이어서 넘어갑니다 ──
@@ -325,7 +334,7 @@
   const mine = d => !still && y > -.02 && y < LAST + .17 && (nextHold(d) !== undefined || (d > 0 && playing())) && !(window.visualViewport && visualViewport.scale > 1.01);
   function move(d) {
     const to = nextHold(d); queued = 0; if (to === undefined) return; idle = 0;
-    if ((y < FIELD - 1 + .01) === (to < FIELD)) { scrollTo({top: top() + to * H, behavior: 'instant'}); read(); } else glide = {a: y, b: to, at: 0};     // 같은 섹션 안에서는 화면이 고정되어 있어 자리만 옮깁니다
+    if ((y < FIELD - 1 + .01) === (to < FIELD)) { scrollTo({top: top() + to * H, behavior: 'instant'}); read(); own(); } else glide = {a: y, b: to, at: 0};     // 같은 섹션 안에서는 화면이 고정되어 있어 자리만 옮깁니다
   }
   function flick(dt, now) {
     if (glide) { const u = clamp((glide.at += dt) / .75), e = u < .5 ? 4 * u * u * u : 1 - (2 - 2 * u) ** 3 / 2; scrollTo({top: top() + mix(glide.a, glide.b, e) * H, behavior: 'instant'}); if (u >= 1) glide = null; }
@@ -341,12 +350,12 @@
   }, {passive: false});
   for (const n of ['touchend', 'touchcancel']) story.addEventListener(n, e => { touching = e.touches.length > 0; moved = performance.now(); }, {passive: true});
 
-  function jump(i) {
+  function jump(i, now) {
     glide = null; queued = 0; pushed = 0; wheeled = -1e9;
     const far = i < 3 && y > FIELD - .5, skip = i > 2 && B.at < i - 2;   // 보이지 않던 섹션으로 갈 때는 되감기를 보여 주지 않습니다
     scrollTo({top: top() + MARK[i] * H, behavior: 'instant'});
-    if (far && i < 3) { A.snap(i); P = i === 2 ? 1 : 0; open = i === 2; looked = 9; auto = null; pace = 0; dirtyA = true; } if (i === 3) { B.snap(0); aim = 0; } else if (skip) { B.snap(2); aim = 2; } hurry = i === 5; rested = hurry ? 9 : 0;
-    dirtyB = true; read(true);
+    if (far && i < 3) { A.snap(i); P = i === 2 ? 1 : 0; open = i === 2; looked = 9; auto = null; pace = 0; dirtyA = true; } if (i === 3) { B.snap(0); aim = 0; } else if (skip && i === 5 && (now || B.at < 2)) { B.snap(3); aim = 3; } else if (skip) { B.snap(2); aim = 2; } hurry = i === 5; rested = hurry ? 9 : 0;
+    dirtyB = true; read(true); own(); vy = 0;
   }
   const dots = NAMES.map((n, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', `${i + 1}. ${n}`); b.onclick = () => jump(i); $('.dots').append(b); return b; });
   function size() {
@@ -357,7 +366,7 @@
     const a = tale.getBoundingClientRect(), b = slot.getBoundingClientRect(); slotRect = {x: b.left - a.left, y: b.top - a.top, w: b.width, h: b.height, r: parseFloat(getComputedStyle(cards[0]).borderRadius)};
     const was = kind; load(); if (was && was !== kind) { for (const r of Object.values(reels[was] || {})) for (const m of r.map.values()) m.close?.(); delete reels[was]; } if (turned) scrollTo({top: top() + keep * H, behavior: 'instant'}); read(); if (first && aim) B.snap(aim); dirtyA = dirtyB = true;
   }
-  $('.skip').onclick = () => jump(5);
+  $('.skip').onclick = () => jump(5, true);      // 건너뛰기는 중간 장면을 재생하지 않고 바로 숲과 로고로 갑니다
   const mode = v => { still = v; story.classList.toggle('still', v); const b = $('.motion'); b.textContent = v ? '움직임 켜기' : '움직임 끄기'; b.setAttribute('aria-pressed', v); if (v) { A.snap(A.at); B.snap(aim); } dirtyA = dirtyB = true; };
   $('.motion').onclick = () => mode(!still); calm.addEventListener('change', () => mode(calm.matches));
   addEventListener('scroll', () => { moved = performance.now(); read(); }, {passive: true}); addEventListener('resize', size);
