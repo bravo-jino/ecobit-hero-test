@@ -63,8 +63,8 @@ p{font-size:clamp(17px,1.35vw,22px);letter-spacing:-.02em}
 .days h2{font-size:clamp(44px,min(6vw,11vh),104px)}
 .days em{display:block;font-style:normal;font-size:.74em}
 .days b{display:inline-block;min-width:1.18em;font-size:2.1em;font-weight:800;line-height:1;letter-spacing:-.06em;text-align:right;font-variant-numeric:tabular-nums}
-.ticks{display:flex;gap:clamp(3px,.42vw,8px);margin-top:clamp(16px,1.8vw,30px)}
-.ticks i{width:clamp(4px,.42vw,8px);height:clamp(18px,1.7vw,30px);border-radius:2px;background:#fff;opacity:.24}
+.ticks{display:flex;gap:clamp(3px,.42vw,8px);margin-top:clamp(16px,1.8vw,30px);opacity:0;transition:opacity .12s}.there[data-at="4"] .ticks{opacity:1;transition-duration:.25s}
+.ticks i{width:clamp(4px,.42vw,8px);height:clamp(18px,1.7vw,30px);border-radius:2px;background:#fff;opacity:.24;transition:background-color .18s,opacity .18s}
 .ticks .lit{opacity:1;background:#ffd36b}
 .days small{display:block;margin-top:8px;font-size:16px;color:#c3cfdd}
 

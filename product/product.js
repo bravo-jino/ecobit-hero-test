@@ -263,11 +263,10 @@
   grip.addEventListener('pointermove', e => { if (grip.hasPointerCapture(e.pointerId)) turnTo((e.clientX - side0) / W); });
   grip.addEventListener('keydown', e => { const d = {ArrowRight: .03, ArrowUp: .03, ArrowLeft: -.03, ArrowDown: -.03}[e.key]; if (d) { e.preventDefault(); turnTo((split ?? rest()) + d); } });
 
-  // ── 35일: 도착하면 하루씩 켜집니다 ──
+  // ── 35일: 막대 35칸은 제자리에 있고, 도착하면 하루씩 색만 켜집니다 ──
   const ticks = $('.ticks'), figure = $('.days b'); ticks.innerHTML = '<i class="lit"></i>'.repeat(35); let run = 0;
-  const flow = t => { ticks.style.transform = t < 1 ? `translateX(${((1 - t) ** 2 * W * .6).toFixed(1)}px)` : ''; };     // 하루하루가 옆에서 흘러 들어옵니다
   const lit = n => { figure.textContent = n; [...ticks.children].forEach((t, i) => t.classList.toggle('lit', i < n)); };
-  function count() { cancelAnimationFrame(run); if (calm.matches) return lit(35); const t0 = performance.now(), f = now => { const t = clamp((now - t0) / 1700); flow(t); lit(Math.max(1, Math.round(35 * (1 - (1 - t) ** 2)))); if (t < 1) run = requestAnimationFrame(f); }; lit(1); run = requestAnimationFrame(f); }
+  function count() { cancelAnimationFrame(run); if (calm.matches) return lit(35); const t0 = performance.now(), f = now => { const t = clamp((now - t0) / 1700); lit(Math.max(1, Math.round(35 * (1 - (1 - t) ** 2)))); if (t < 1) run = requestAnimationFrame(f); }; lit(1); run = requestAnimationFrame(f); }
   const say = () => { hold.textContent = still ? '움직임 보기' : '움직임 멈추기'; }; say(); hold.onclick = () => { still = !still; dirty = true; say(); };
 
   // ── 라인업 ──
