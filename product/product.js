@@ -18,8 +18,8 @@
   // ── 한 줄로 이은 그림 ── CUT: 카메라가 멈추는 그림 번호, FC: 멈추는 곳마다 쓰는 CUT, TIME: 다음 특징까지 가는 시간(초)
   const road = [], CUT = [], add = (n, a, b) => { for (let i = a; i <= b; i++) road.push(n + '_' + pad(i)); }, cut = () => CUT.push(road.length - 1), wind = (a, b, s) => { for (let i = a; i <= b; i += s) road.push(i % 6 ? 'm_' + pad(i) : 's_' + pad(i / 6)); };
   add('d', 0, 60); cut(); add('d', 61, 120); cut(); add('e', 0, 71); add('x', 41, 100); cut(); add('l', 1, 83); cut(); wind(3, 300, 3); cut(); wind(302, 450, 2); cut(); wind(452, 600, 2); cut();
-  const FC = [0, 1, 1, 2, 3, 4, 5, 6, 6], TIME = [3.9, 3.8, 3.4, 2.5, 2.9, 1.9, 1.9, 1.15], DUSK = .26;     // DUSK: 화면 → 구조에서 밤이 화면을 다 덮을 때까지의 비율
-  const where = p => { const k = Math.min(LAST - 1, Math.floor(p)), u = p - k; if (!p) return intro; if (!k) return mix(CUT[0], CUT[1], clamp(u / .44)); if (k === PAIR) return u < DUSK ? CUT[1] : mix(CUT[1] + 1, CUT[2], (u - DUSK) / (1 - DUSK)); return mix(CUT[FC[k]], CUT[FC[k + 1]], u); };
+  const FC = [0, 1, 1, 2, 3, 4, 5, 6, 6], TIME = [5.8, 2.7, 3.4, 2.5, 2.9, 1.9, 1.9, 1.15], DUSK = .26;     // DUSK: 화면 → 구조에서 밤이 화면을 다 덮을 때까지의 비율
+  const where = p => { const k = Math.min(LAST - 1, Math.floor(p)), u = p - k; if (!p) return intro; if (!k) return mix(CUT[0], CUT[1], clamp(u / (air ? .5 : .44))); if (k === PAIR) return u < DUSK ? CUT[1] : mix(CUT[1] + 1, CUT[2], (u - DUSK) / (1 - DUSK)); return mix(CUT[FC[k]], CUT[FC[k + 1]], u); };
 
   // 그림 한 장 받기: 받지 못하면 잠시 뒤 세 번까지 다시 받습니다
   const pull = (src, done, tries = 0) => { const im = new Image(); im.onload = () => done(im); im.onerror = () => { if (tries < 3) setTimeout(() => pull(src, done, tries + 1), 300 * 2 ** tries); else done(null); }; im.src = src; };
@@ -44,69 +44,100 @@
   const SIZE = [{naturalWidth: 1920, naturalHeight: 1080}, {naturalWidth: 810, naturalHeight: 1440}], spot = ([x, y]) => { const [l, t, w, h] = place(SIZE[V()]); return [l + x * w, t + y * h]; };
   let split = null, fade = 0, stuck = 0; const old = document.createElement('canvas');     // split: 방문자가 옮긴 낮·밤 경계(화면 폭의 비율)
   const rest = () => spot([[.675, .5], [.49, .3]][V()])[0] / W;
-  const border = () => p < PAIR ? mix(1.02, split ?? rest(), ramp(p, PAIR - .22, PAIR)) : mix(split ?? rest(), -.02, ramp(p - PAIR, 0, DUSK));
+  const border = () => p < PAIR ? mix(1.02, split ?? rest(), ramp(p, PAIR - .28, PAIR)) : mix(split ?? rest(), -.02, ramp(p - PAIR, 0, DUSK));
 
   // ── 전자종이 속으로 ── 제품 그림 속 화면(DISP: 왼쪽, 위, 폭)이 무대 폭을 채울 때까지 다가가고, 같은 자리에 겹친 종이(.paper)를 아래로 읽습니다
   const DISP = [[.5865, .2963, .1849], [.3222, .2042, .3506]]; let AH = 0, PH = 0, READ = 0, gone = null;
-  const loose = p => air && p > 1 && p < 2;              // 종이가 떠올라 펄럭이며 제품으로 들어가는 중
+  const IN = .1, LAND = .56; let air = false;            // 첫 화면 → 전자종이: IN에서 종이가 날아들어 LAND에 제품 화면 자리에 붙고, 그다음 화면 속으로 다가갑니다. air: 종이를 그릴 수 있는 기기인지
   function lens(p) {                                     // z: 다가간 정도, s: 종이를 읽어 내려간 정도
-    const k = Math.floor(p), u = p - k, z = k === 0 ? clamp((u - .28) / (READ > H * .3 ? .46 : .7)) : k === 1 ? 1 - clamp(u / (loose(p) ? .5 : .72)) : 0, s = k === 0 ? ramp(u, .64, 1) : k === 1 ? loose(p) ? 1 : 1 - ramp(u, 0, .36) : 0;
-    const e = z * z * (3 - 2 * z), [x, y] = spot(DISP[V()]), w = DISP[V()][2] * place(SIZE[V()])[2], K = W / w, m = K ** e, q = (K - m) / (K - 1); return {z, s, e, m, K, x, y, l: x * q, t: y * q, on: loose(p) ? 1 - ramp(u, 0, .14) : ramp(z, .3, .5)};
+    const k = Math.floor(p), u = p - k, a = air ? .61 : .28, z = k === 0 ? clamp((u - a) / (READ > H * .3 ? (air ? .87 : .74) - a : .98 - a)) : k === 1 ? 1 - clamp(u / .72) : 0, s = k === 0 ? ramp(u, air ? .8 : .64, 1) : k === 1 ? 1 - ramp(u, 0, .36) : 0;
+    const e = z * z * (3 - 2 * z), [x, y] = spot(DISP[V()]), w = DISP[V()][2] * place(SIZE[V()])[2], K = W / w, m = K ** e, q = (K - m) / (K - 1); return {z, s, e, m, K, x, y, l: x * q, t: y * q, on: ramp(z, .3, .5)};
   }
   function unroll() {                                     // 멀리 건너뛸 때는 있던 자리에서 옅어집니다
-    const v = gone && fade ? gone : lens(p), on = gone && fade ? v.on * fade : v.on; if (!fade) gone = null; const up = loose(p); paper.classList.toggle('lift', up); paper.style.visibility = on ? 'visible' : 'hidden'; if (!on) return;
-    const f = v.m / v.K, a = v.s * READ, tail = mix(AH, Math.max(AH, H) * 1.05, ramp(v.z, .6, .98)); paper.style.opacity = on.toFixed(3); if (up) { paper.style.transform = `translate3d(0,${(-READ).toFixed(2)}px,0)`; paper.style.clipPath = 'none'; return; } paper.style.transform = `translate3d(${v.l.toFixed(2)}px,${(v.t - a * f).toFixed(2)}px,0) scale(${f.toFixed(5)})`;
+    const v = gone && fade ? gone : lens(p), on = gone && fade ? v.on * fade : v.on; if (!fade) gone = null; paper.style.visibility = on ? 'visible' : 'hidden'; if (!on) return;
+    const f = v.m / v.K, a = v.s * READ, tail = mix(AH, Math.max(AH, H) * 1.05, ramp(v.z, .6, .98)); paper.style.opacity = on.toFixed(3); paper.style.transform = `translate3d(${v.l.toFixed(2)}px,${(v.t - a * f).toFixed(2)}px,0) scale(${f.toFixed(5)})`;
     paper.style.clipPath = v.z < 1 ? `inset(${a.toFixed(1)}px 0 ${Math.max(0, PH - a - tail).toFixed(1)}px 0)` : 'none';
   }
 
-  // ── 펄럭이는 종이 ── 전자종이 화면이 진짜 종이처럼 떠올라(S) 제품 앞에서 펄럭이다가(M) 제품 속 화면 자리(E)에 꼭 맞게 들어갑니다. 그리지 못하는 기기에서는 화면이 그대로 작아집니다
-  const SEAT = [[[.5861, .2957], [.7719, .2969], [.7708, .7398], [.5861, .7469]], [[.3238, .2049], [.6725, .2065], [.6704, .4688], [.3243, .4727]]];     // 제품 그림 속 화면의 네 모서리
-  const sheet = $('.sheet'), leaf = $('img', paper); let gl = null, U = null, air = false, NX = 36, NY = 48;
-  const fit = () => { if (gl && W && (sheet.width !== film.width || sheet.height !== film.height)) { sheet.width = film.width; sheet.height = film.height; } };
-  function weave() {                                     // 종이 그림을 올리고 준비합니다
+  // ── 날아드는 종이 ── 전자종이 한 장이 바람을 타고 날아와 제품 속 빈 화면에 꼭 맞게 붙습니다. 움직임은 바람 맞은 종이를 물리 계산해 저장한 것(assets/paper.bin)이라 앞뒤로 똑같이 재생됩니다. 그리지 못하는 기기에서는 종이 없이 다가갑니다
+  const SEAT = [[-0.10053,-0.07811,1.4025],[0.10187,-0.07964,1.4025],[0.10187,-0.07615,1.13243],[-0.10053,-0.07461,1.13243]];     // 화면의 네 모서리(m, 렌더 장면 좌표)
+  const EYE = [[[-.95, -6.25, 1.3, 8.7, 40, -.17, 0], [-.42, -2.12, 1.36, 11.5, 70, -.175, -.075]], [[-.75, -6.5, 1.3, 6.6, 47, .025, -.13], [-.3, -1.75, 1.33, 10.2, 60, 0, -.223]]];     // 다가가는 카메라의 처음과 끝: 자리, 방위각, 렌즈, 시프트
+  function frame(p) {                                    // 지금 그림에서 제품 속 화면의 네 모서리
+    const v = V(), w = ramp(Math.round(where(p)), CUT[0], CUT[1]), [x, y, z, az, f, sx, sy] = EYE[v][0].map((a, i) => mix(a, EYE[v][1][i], w)), a = az * Math.PI / 180, s = Math.sin(a), c = Math.cos(a), r = 9 / 16;
+    return SEAT.map(([X, Y, Z]) => { const k = f / 36 / ((X - x) * s + (Y - y) * c), h = ((X - x) * c - (Y - y) * s) * k - sx, q = sy - (Z - z) * k; return spot(v ? [.5 + h / r, .5 + q] : [.5 + h, .5 + q / r]); });
+  }
+  const sheet = $('.sheet'), leaf = $('img', paper), FX = 13, FY = 17, MUL = 3, NX = (FX - 1) * MUL, NY = (FY - 1) * MUL, VN = (NX + 1) * (NY + 1), pos = new Float32Array(VN * 3), nor = new Float32Array(VN * 3), now = new Float32Array(FX * FY * 3), mid = new Float32Array((NX + 1) * FY * 3); let gl = null, U = null, bufs = null, moves = null;
+  const fit = () => { const k = Math.min(dpr, 1.5), w = Math.round(W * k), h = Math.round(H * k); if (gl && W && (sheet.width !== w || sheet.height !== h)) { sheet.width = w; sheet.height = h; } };
+  function thread(A, a, s, n, B, b, w) {                 // 한 줄의 점 n개 사이를 MUL칸으로 부드럽게 잇습니다
+    for (let i = 0, e = (n - 1) * MUL; i <= e; i++) {
+      const c = Math.min(n - 2, i / MUL | 0), t = i / MUL - c;
+      for (let k = 0; k < 3; k++) { const o = a + c * s + k, q = A[o], r = A[o + s], p = c ? A[o - s] : 2 * q - r, z = c < n - 2 ? A[o + 2 * s] : 2 * r - q; B[b + i * w + k] = q + .5 * t * (r - p + t * (2 * p - 5 * q + 4 * r - z + t * (3 * (q - r) + z - p))); }
+    }
+  }
+  function bend(f) {                                     // f(0~1) 때의 종이 모양: 저장한 점을 시간과 공간에서 부드럽게 잇습니다
+    const FN = moves.length / (FX * FY * 3), t = clamp(f) * (FN - 1), a = Math.min(FN - 2, Math.floor(t)), m = t - a, S = FX * FY * 3;
+    for (let o = 0; o < S; o++) now[o] = mix(moves[a * S + o], moves[(a + 1) * S + o], m) / 12000;
+    for (let j = 0; j < FY; j++) thread(now, j * FX * 3, 3, FX, mid, j * (NX + 1) * 3, 3);
+    for (let i = 0; i <= NX; i++) thread(mid, i * 3, (NX + 1) * 3, FY, pos, i * 3, (NX + 1) * 3);
+    for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) {
+      const o = (j * (NX + 1) + i) * 3, l = (j * (NX + 1) + Math.max(0, i - 1)) * 3, r = (j * (NX + 1) + Math.min(NX, i + 1)) * 3, u = (Math.max(0, j - 1) * (NX + 1) + i) * 3, d = (Math.min(NY, j + 1) * (NX + 1) + i) * 3, ax = pos[r] - pos[l], ay = pos[r + 1] - pos[l + 1], az = pos[r + 2] - pos[l + 2], bx = pos[d] - pos[u], by = pos[d + 1] - pos[u + 1], bz = pos[d + 2] - pos[u + 2];
+      const x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx, n = Math.hypot(x, y, z) || 1; nor[o] = x / n; nor[o + 1] = y / n; nor[o + 2] = z / n;
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufs[0]); gl.bufferData(gl.ARRAY_BUFFER, pos, gl.DYNAMIC_DRAW); gl.bindBuffer(gl.ARRAY_BUFFER, bufs[1]); gl.bufferData(gl.ARRAY_BUFFER, nor, gl.DYNAMIC_DRAW);
+  }
+  function weave() {                                     // 종이 그림과 움직임을 올리고 준비합니다
     try {
-      if (calm.matches || !leaf.naturalWidth) return;
+      if (calm.matches || !leaf.naturalWidth || !moves) return;
       if (!gl) {
         gl = sheet.getContext('webgl2', {alpha: true, antialias: true}); if (!gl) return; sheet.addEventListener('webglcontextlost', () => { air = false; gl = null; sheet.style.visibility = 'hidden'; dirty = true; });
         const make = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, '#version 300 es\nprecision highp float;' + src); gl.compileShader(s); return s; }, pg = gl.createProgram();
-        gl.attachShader(pg, make(gl.VERTEX_SHADER, `in vec2 a; uniform vec2 c[4], R; uniform float amp, t, S, drop; out vec2 uv; out float lit;
-          float wave(vec2 q) { return sin(6.4 * (q.y * .95 + q.x * .4) - t * 5.2) * mix(.3, 1., q.y) + .42 * sin(8.5 * q.x - 4. * q.y - t * 7.1) * q.y + 1.1 * pow(max(q.x * q.y, 0.), 2.5) * sin(t * 3.3) + .9 * (q.y - .45) * (q.y - .45); }
-          void main() { uv = a; float z = wave(a) * amp, e = .01; vec2 m = (c[0] + c[1] + c[2] + c[3]) * .25, q = mix(mix(c[0], c[1], a.x), mix(c[3], c[2], a.x), a.y);
-            q = m + (q - m) * (1. + z / 2.6) + vec2(.34, -.3) * z * S; q += drop * S * vec2(.05, .075) + (q - m) * drop * .03;
-            vec2 d = vec2(wave(a + vec2(e, 0.)) - wave(a - vec2(e, 0.)), wave(a + vec2(0., e)) - wave(a - vec2(0., e))) * amp / (2. * e); lit = clamp(1. - d.x * .42 + d.y * .3, .6, 1.13); gl_Position = vec4(q.x / R.x * 2. - 1., 1. - q.y / R.y * 2., 0., 1.); }`));
-        gl.attachShader(pg, make(gl.FRAGMENT_SHADER, 'in vec2 uv; in float lit; uniform sampler2D s; uniform float alpha, drop, dim; out vec4 o; void main() { vec4 k = texture(s, uv); o = drop > 0. ? vec4(.02, .05, .1, 1.) * alpha : vec4(min((k.rgb + (1. - k.a) * vec3(.878, .886, .886)) * lit * dim, 1.), 1.) * alpha; }'));
-        gl.linkProgram(pg); if (!gl.getProgramParameter(pg, gl.LINK_STATUS)) { gl = null; return; } gl.useProgram(pg); U = {}; for (const n of ['c', 'R', 'amp', 't', 'S', 'drop', 'alpha', 'dim']) U[n] = gl.getUniformLocation(pg, n);
+        // c: 종이가 펴졌을 때의 네 모서리(px), e: 굽은 정도를 얼마나 쓸지, S: 종이 높이(px), drop: 그림자
+        gl.attachShader(pg, make(gl.VERTEX_SHADER, `in vec3 a; in vec3 b; in vec2 m; uniform vec2 c[4], R; uniform float S, drop, far; out vec2 uv; out vec3 n;
+          void main() { uv = m; n = b; vec2 h = vec2(a.x / .75 + .5, a.y + .5), q = mix(mix(c[0], c[1], h.x), mix(c[3], c[2], h.x), h.y), o = (c[0] + c[1] + c[2] + c[3]) * .25;
+            q = o + (q - o) / (1. - a.z * .3); q += S * (drop * vec2(.06, .085) + (drop > 0. ? (a.z + .3) * far * vec2(.1, .14) : vec2(0.))) + (q - o) * drop * .025; gl_Position = vec4(q.x / R.x * 2. - 1., 1. - q.y / R.y * 2., -a.z * .5, 1.); }`));
+        gl.attachShader(pg, make(gl.FRAGMENT_SHADER, `in vec2 uv; in vec3 n; uniform sampler2D s; uniform float alpha, drop, dim, flat_; out vec4 o;
+          void main() { if (drop > 0.) { o = vec4(.02, .05, .1, 1.) * alpha; return; } vec3 N = normalize(n); bool back = N.z < 0.; if (back) N = -N; vec4 k = texture(s, uv); vec3 p = k.rgb + (1. - k.a) * vec3(.878, .886, .886);
+            float l = dot(N, normalize(vec3(-.5, -.62, .78))) / .701, t = .58 + .42 * l; if (back) { p = mix(vec3(.84, .85, .845), p, .07); t *= .9; } else t += .1 * pow(max(dot(N, normalize(vec3(-.3, -.36, 1.))), 0.), 24.) - .0055; t = mix(clamp(t, .62, 1.12), 1., flat_);
+            o = vec4(min(mix(p, vec3(.8, .81, .82), .2 * flat_) * t * dim, 1.), 1.) * alpha; }`));
+        gl.linkProgram(pg); if (!gl.getProgramParameter(pg, gl.LINK_STATUS)) { console.warn(gl.getProgramInfoLog(pg)); gl = null; return; } gl.useProgram(pg); U = {}; for (const n of ['c', 'R', 'S', 'drop', 'far', 'alpha', 'dim', 'flat_']) U[n] = gl.getUniformLocation(pg, n);
         const v = [], ix = []; for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) { v.push(i / NX, j / NY); if (i < NX && j < NY) { const o = j * (NX + 1) + i; ix.push(o, o + 1, o + NX + 1, o + 1, o + NX + 2, o + NX + 1); } }
-        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(ix), gl.STATIC_DRAW);
-        const at = gl.getAttribLocation(pg, 'a'); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+        bufs = [gl.createBuffer(), gl.createBuffer(), gl.createBuffer()]; gl.bindBuffer(gl.ARRAY_BUFFER, bufs[2]); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(ix), gl.STATIC_DRAW);
+        [['a', 3], ['b', 3], ['m', 2]].forEach(([n, size], i) => { const at = gl.getAttribLocation(pg, n); gl.bindBuffer(gl.ARRAY_BUFFER, bufs[i]); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, size, gl.FLOAT, false, 0, 0); });
+        gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthFunc(gl.LEQUAL); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
       }
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, leaf); gl.generateMipmap(gl.TEXTURE_2D); const x = gl.getExtension('EXT_texture_filter_anisotropic'); if (x) gl.texParameterf(gl.TEXTURE_2D, x.TEXTURE_MAX_ANISOTROPY_EXT, 8);
       for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-      fit(); gl.uniform2fv(U.c, new Float32Array(8)); gl.uniform2f(U.R, 1, 1); gl.uniform1f(U.alpha, 0); gl.drawElements(gl.TRIANGLES, NX * NY * 6, gl.UNSIGNED_SHORT, 0); gl.flush(); air = true;     // 처음 쓸 때 멈칫하지 않게 한 번 그려 둡니다
+      fit(); for (let i = 0; i < 24; i++) bend(i / 24); gl.viewport(0, 0, sheet.width, sheet.height); gl.uniform2fv(U.c, new Float32Array([0, 0, W, 0, W, H, 0, H])); gl.uniform2f(U.R, W, H); gl.uniform1f(U.S, 1); gl.uniform1f(U.drop, 0); gl.uniform1f(U.alpha, .004); gl.drawElements(gl.TRIANGLES, NX * NY * 6, gl.UNSIGNED_SHORT, 0); gl.flush(); if (p <= 0 || p >= 1) { air = true; dirty = true; } else setTimeout(weave, 500);     // 처음 쓸 때 멈칫하지 않게 한 번 그려 둡니다
     } catch { gl = null; air = false; }
   }
-  leaf.addEventListener('load', weave); if (leaf.complete) weave();
-  function flap(now) {
-    const u = p - 1, on = loose(p) && u < .8; if ((sheet.style.visibility === 'visible') !== on) sheet.style.visibility = on ? 'visible' : 'hidden'; if (!on) return;
-    fit();
-    const t = now / 1000, lift = ramp(u, .02, .24) * (1 - ramp(u, .5, .72)), e1 = ramp(u, .03, .4), e2 = ramp(u, .42, .72), v = tall.matches, h = v ? Math.min(H * .5, W * 1.08) : H * .64, [x, y] = v ? [W * .47, H * .47] : [W * .43, H * .5], r = (-.13 + .035 * Math.sin(t * 2.1)) * lift, cs = Math.cos(r), sn = Math.sin(r);
-    const box = (a, b, w, h) => [[a, b], [a + w, b], [a + w, b + h], [a, b + h]], A = box(0, -READ, W, AH), M = box(x - h * .375, y - h / 2, h * .75, h), E = SEAT[V()].map(spot), c = A.map((q, i) => [0, 1].map(j => mix(mix(q[j], M[i][j], e1), E[i][j], e2)));
-    const mx = c.reduce((s, q) => s + q[0], 0) / 4, my = c.reduce((s, q) => s + q[1], 0) / 4, C = c.flatMap(([a, b]) => [mx + (a - mx) * cs - (b - my) * sn, my + (a - mx) * sn + (b - my) * cs]);
-    gl.viewport(0, 0, sheet.width, sheet.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform2fv(U.c, C); gl.uniform2f(U.R, W, H); gl.uniform1f(U.amp, .085 * lift); gl.uniform1f(U.t, t); gl.uniform1f(U.dim, mix(1, .945, e2)); gl.uniform1f(U.S, c[3][1] - c[0][1]);
-    const all = 1 - ramp(u, .73, .79), put = (drop, a) => { gl.uniform1f(U.drop, drop); gl.uniform1f(U.alpha, a * all); gl.drawElements(gl.TRIANGLES, NX * NY * 6, gl.UNSIGNED_SHORT, 0); };
-    if (lift > .01) for (let i = 1; i < 15; i++) put(lift * (.3 + i * .075), .021 * lift); put(0, 1);
+  leaf.addEventListener('load', weave); if (!calm.matches) fetch('assets/paper.bin').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) { moves = new Int16Array(b); weave(); } }).catch(() => {});
+  const clock = u => .5 - Math.sin(Math.asin(clamp(1 - 2 * u, -1, 1)) / 3), T0 = clock(IN), T1 = clock(LAND);     // 넘어가는 속도가 처음에 느리고 가운데가 빨라도 종이는 제 속도로 펄럭이게 합니다
+  // 종이 길: 화면의 비율로 [가로, 세로, 종이 높이]. 마지막은 제품 속 화면 자리
+  const WAY = [[[-.2, .2, 1.02], [.2, .86, .84], [.5, .2, .6]], [[-.62, .22, .6], [.3, .84, .5], [.3, .2, .36]]];
+  function flap() {
+    const u = p, on = air && p > IN && p < LAND + .05; if ((sheet.style.visibility === 'visible') !== on) sheet.style.visibility = on ? 'visible' : 'hidden'; if (!on) return;
+    fit(); const f = clamp((clock(u) - T0) / (T1 - T0)), E = frame(p), g = 1 - (1 - f) ** 1.7, h = 1 - g, sit = ramp(f, .55, .97), w = WAY[V()], eh = (E[3][1] + E[2][1] - E[0][1] - E[1][1]) / 2, end = [(E[0][0] + E[2][0]) / 2, (E[0][1] + E[2][1]) / 2, eh];
+    const [x, y, s] = [0, 1, 2].map(i => { const k = i ? H : W; return h * h * h * w[0][i] * k + 3 * h * h * g * w[1][i] * k + 3 * h * g * g * w[2][i] * k + g * g * g * end[i]; }), hw = s * .375, M = [[x - hw, y - s / 2], [x + hw, y - s / 2], [x + hw, y + s / 2], [x - hw, y + s / 2]];
+    bend(f); gl.viewport(0, 0, sheet.width, sheet.height); gl.depthMask(true); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.uniform2fv(U.c, M.flatMap((q, i) => q.map((v, j) => mix(v, E[i][j], sit)))); gl.uniform2f(U.R, W, H); gl.uniform1f(U.S, s); gl.uniform1f(U.dim, mix(1.02, .945, sit)); gl.uniform1f(U.flat_, ramp(f, .9, 1));
+    const all = 1 - ramp(u, LAND + .005, LAND + .045), put = (drop, a) => { gl.uniform1f(U.drop, drop); gl.uniform1f(U.alpha, a * all); gl.drawElements(gl.TRIANGLES, NX * NY * 6, gl.UNSIGNED_SHORT, 0); }, near = ramp(f, .5, .78), high = 1 - ramp(f, .7, .98);
+    if (near > .01 && high > .01) {                      // 제품에 가까워지면 본체 위에만 그림자가 집니다
+      const k = sheet.width / W, bw = E[1][0] - E[0][0], l = E[0][0] - bw * .17, t = E[0][1] - eh * .2, r = E[1][0] + bw * .17, b = E[3][1] + eh * .2; gl.enable(gl.SCISSOR_TEST); gl.scissor(l * k, sheet.height - b * k, (r - l) * k, (b - t) * k); gl.uniform1f(U.far, high);
+      for (let i = 1; i < 15; i++) put(high * (.2 + i * .09), .024 * near); gl.disable(gl.SCISSOR_TEST);
+    }
+    gl.enable(gl.DEPTH_TEST); put(0, 1); gl.disable(gl.DEPTH_TEST);
   }
-  function blank() {                                     // 종이가 들어올 때까지 제품 속 화면은 비어 있습니다
-    const q = SEAT[V()].map(spot), [a, b, c, d] = q, f = g.createLinearGradient(0, a[1], 0, d[1]); f.addColorStop(0, '#8d9499'); f.addColorStop(.05, '#a4abaf'); f.addColorStop(1, '#b7bdc0');
-    g.beginPath(); for (const [x, y] of q) g.lineTo(x, y); g.closePath(); g.fillStyle = f; g.fill();
+  function blank() {                                     // 종이가 붙기 전까지 제품 속 화면은 비어 있습니다
+    const q = frame(p), [a, , , d] = q, f = g.createLinearGradient(0, a[1], 0, d[1]); f.addColorStop(0, '#8d9499'); f.addColorStop(.05, '#a4abaf'); f.addColorStop(1, '#b7bdc0');
+    g.globalAlpha = ramp(p, .03, .13); g.beginPath(); for (const [x, y] of q) g.lineTo(x, y); g.closePath(); g.fillStyle = f; g.fill(); g.globalAlpha = 1;
   }
   const snap = () => { old.width = film.width; old.height = film.height; old.getContext('2d').drawImage(film, 0, 0); fade = 1; stuck = 0; const v = lens(p); gone = v.on ? v : null; };   // 지금 화면을 찍어 두고 새 장면과 겹쳐 바꿉니다
   function draw(now, dt) {
     const i = where(p), windy = goal >= WIND && goal < LAST && !tween && p === goal, q = winds['abc'[goal - WIND]], full = q?.got === 25; sway = clamp(sway + (windy && full && !still ? dt / .3 : -dt / .2));
     const blow = windy && full && !still; if (!dirty && !blow && !fade) return; dirty = false;
     g.setTransform(dpr, 0, 0, dpr, 0, 0); const slide = p > LAST - 1 ? (p - LAST + 1) * W * .4 : 0; if (slide) g.translate(-slide, 0); const v = lens(p); if (v.on === 1 && v.z === 1 && !fade) return; if (v.z) { g.translate(v.l - v.x * v.m, v.t - v.y * v.m); g.scale(v.m, v.m); }
-    paint(near(i)[0]); if (loose(p) && p < 1.725) blank();
-    if (p > PAIR - .22 && p < PAIR + DUSK && night?.naturalWidth) { const x = border() * W; if (x < W) { g.save(); g.beginPath(); g.rect(Math.max(0, x), 0, W, H); g.clip(); paint(night); g.restore(); } }
+    paint(near(i)[0]); if (air && p > .02 && p < LAND + .002) blank();
+    if (p > PAIR - .28 && p < PAIR + DUSK && night?.naturalWidth) { const x = border() * W; if (x < W) { g.save(); g.beginPath(); g.rect(Math.max(0, x), 0, W, H); g.clip(); paint(night); g.restore(); } }
     if (windy && full && sway > 0) { if (blow) blown = (blown + dt * 8.5) % 25; const n = Math.floor(blown); paint(q[n], sway); paint(q[(n + 1) % 25], sway * (blown - n)); }
     if (fade > 0) { if (fade === 1 && near(i)[1] > 2 && stuck < 3) stuck += dt; else fade = Math.max(0, fade - dt / .5); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = fade; g.drawImage(old, 0, 0, film.width, film.height); g.globalAlpha = 1; dirty = true; }
   }
@@ -152,14 +183,15 @@
       tween = null; speed = 0; if (now || ready(k)) jump(k); else hop = {k, at: 0}; return;
     }
     if (intro < CUT[0] && k) { snap(); opening = false; intro = CUT[0]; }
-    const a = p, b = k, n = Math.abs(b - a); let t = 0; for (let i = 0; i < LAST; i++) t += TIME[i] * Math.max(0, Math.min(Math.max(a, b), i + 1) - Math.max(Math.min(a, b), i)); if (n > 1.05) t *= .6; else if (b < a) t *= .85; t = Math.max(.55, t);
+    const a = p, b = k, n = Math.abs(b - a); let t = 0; for (let i = 0; i < LAST; i++) t += (i || air ? TIME[i] : 3.9) * Math.max(0, Math.min(Math.max(a, b), i + 1) - Math.max(Math.min(a, b), i)); if (n > 1.05) t *= .6; else if (b < a) t *= .85; t = Math.max(.55, t);
     tween = {a, b, v: speed * (b - a) > 0 ? clamp(speed * t, -n * 2.5, n * 2.5) : 0, t, at: 0};
   }
   function arrive() { landed = performance.now(); tween = null; speed = 0; waited = 0; if (goal === LONG) count(); if (goal >= WIND && goal < LAST) aim(goal); mark(); if (next) { const d = next; next = 0; setTimeout(() => turn(d), 220); } }
   function move(dt) {
     if (opening && intro < CUT[0]) { const t = clamp((began += dt) / 3.2); intro = CUT[0] * (t < .5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2); dirty = true; }
     if (hop) { hop.at += dt; if (ready(hop.k) || hop.at > 4) jump(hop.k); return; }
-    if (!tween) { const to = goal + peek; if (Math.abs(to - p) > .0005) { p += (to - p) * (1 - Math.exp(-dt * 12)); if (Math.abs(to - p) < .0006) p = to; dirty = true; } return; }
+    if (!tween) { if (intro >= CUT[0]) for (let i = 1; i < 15; i++) { const im = shots[CUT[FC[goal]] + i]; if (im && !im.asked) { im.asked = 1; im.decode().catch(() => {}); break; } }      // 멈춰 있는 동안 다음 그림을 한 장씩 미리 풀어 둡니다
+      const to = goal + peek; if (Math.abs(to - p) > .0005) { p += (to - p) * (1 - Math.exp(-dt * 12)); if (Math.abs(to - p) < .0006) p = to; dirty = true; } return; }
     const w = tween, u = clamp((w.at + dt * (next ? 1.7 : 1)) / w.t), u2 = u * u, u3 = u2 * u, n = clamp(w.a + w.v * (u3 - 2 * u2 + u) + (w.b - w.a) * (3 * u2 - 2 * u3), Math.min(w.a, w.b), Math.max(w.a, w.b));
     if (near(where(n))[1] > 3 && waited < 4) { waited += dt; return; }     // 그림이 아직 안 왔으면 건너뛰지 않고 잠깐 기다립니다
     waited = Math.max(0, waited - dt); w.at = u * w.t; speed = dt ? (n - p) / dt : 0; p = n; dirty = true;
@@ -171,7 +203,7 @@
     panels.forEach((e, i) => {
       if (!e) return; const d = i - p, n = Math.abs(d), way = AXIS[d > 0 ? i - 1 : i]; e.style.visibility = n < 1 ? 'visible' : 'hidden';
       e.style.transform = way === 'left' ? `translate3d(${(d * W).toFixed(1)}px,0,0)` : way === 'up' ? `translate3d(0,${(d * H * .9).toFixed(1)}px,0)` : way === 'down' ? `translate3d(0,${(-d * H * .9).toFixed(1)}px,0)` : '';
-      if (i < LAST) e.style.opacity = clamp(way === 'zoom' ? 1 - n * 4 : way === 'left' && tall.matches ? 1.25 - n * 1.7 : 1.3 - n * 2.8).toFixed(3);
+      if (i < LAST) e.style.opacity = clamp(way === 'zoom' ? 1 - n * (i || !air ? 4 : 9) : way === 'left' && tall.matches ? 1.25 - n * 1.7 : 1.3 - n * 2.8).toFixed(3);
     });
     stage.style.setProperty('--shade', ((1 - ramp(p, LAST - 1, LAST - .7)) * (tall.matches ? 1 : 1 - .8 * (1 - ramp(Math.abs(p - PARTS), .1, .6))) * (1 - lens(p).e)).toFixed(3));
     if (ride.classList.contains('there') && NEXT[goal]) { $('span', more).textContent = NEXT[goal]; more.dataset.way = AXIS[goal] === 'left' ? 'left' : 'down'; }
@@ -183,7 +215,7 @@
   }
   function tick(now) {
     requestAnimationFrame(tick); const dt = Math.min(.06, (now - last) / 1000 || 0); last = now; if (!live || !W) return;
-    move(dt); layout(); unroll(); draw(now, dt); flap(now); weather(dt);
+    move(dt); layout(); unroll(); draw(now, dt); flap(); weather(dt);
   }
 
   // ── 스크롤, 손가락, 키보드 ──
